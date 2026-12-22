@@ -12,6 +12,8 @@ struct SettingsView: View {
     @ObservedObject private var langMgr = LocalizationManager.shared
     @AppStorage("autoRespring") var autoRespring = false
     @AppStorage(CSStoreEngine.fastScanDefaultsKey) var useCSStoreFastScan = true
+    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
+    @State private var activeTokenCount: Int = GXSandboxToken.activeTokenPaths().count
     
     var body: some View {
         NavigationStack {
@@ -26,10 +28,11 @@ struct SettingsView: View {
                     NavigationLink {
                         SandboxTokenView()
                     } label: {
+                        let currentRoute = GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto
                         HStack {
                             Text(Bi("漏洞路由与沙盒令牌", "Exploit Route & Tokens"))
                             Spacer()
-                            Text(wq.effectiveRouteSummary())
+                            Text(wq.effectiveRouteSummary(for: currentRoute, hasTokenCoverage: activeTokenCount > 0))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -93,6 +96,9 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("设置")
+            .onAppear {
+                activeTokenCount = GXSandboxToken.activeTokenPaths().count
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

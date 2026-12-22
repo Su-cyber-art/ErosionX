@@ -10,10 +10,28 @@ import UIKit
 
 struct SandboxTokenView: View {
     @ObservedObject private var langMgr = LocalizationManager.shared
-    @State private var selectedRoute: Int = Int(GXAccessRouteSelected().rawValue)
+    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
     @State private var paths: [String] = GXSandboxToken.activeTokenPaths()
     @State private var helperToken: String = GXSandboxToken.lastHelperToken
     @State private var isActivating = false
+
+    private var currentRoute: GXAccessRoute {
+        GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto
+    }
+
+    private var routeBinding: Binding<Int> {
+        Binding(
+            get: { Int(currentRoute.rawValue) },
+            set: { newValue in
+                let route = GXAccessRoute(rawValue: newValue) ?? .auto
+                let normalized = Int(route.rawValue)
+                if selectedRouteRaw != normalized {
+                    selectedRouteRaw = normalized
+                }
+                wq.setAccessRoute(route)
+            }
+        )
+    }
 
     private var activeGroups: [String] {
         GXEntitlementsReader.usableAppGroups()
@@ -22,20 +40,16 @@ struct SandboxTokenView: View {
     var body: some View {
         List {
             Section {
-                Picker(Bi("沙盒访问路由", "Exploit Access Route"), selection: $selectedRoute) {
+                Picker(Bi("沙盒访问路由", "Exploit Access Route"), selection: routeBinding) {
                     Text("Auto").tag(0)
                     Text("splork").tag(1)
                     Text("worse_query").tag(2)
                 }
                 .pickerStyle(.segmented)
-                .onChange(of: selectedRoute) { _, newValue in
-                    let route = GXAccessRoute(rawValue: newValue) ?? .auto
-                    wq.setAccessRoute(route)
-                }
 
                 LabeledContent(
                     Bi("当前激活策略", "Active Strategy"),
-                    value: wq.effectiveRouteSummary()
+                    value: wq.effectiveRouteSummary(for: currentRoute, hasTokenCoverage: !paths.isEmpty)
                 )
                 LabeledContent(
                     Bi("可用安全 App Group", "Usable Safe App Groups"),
@@ -153,7 +167,7 @@ struct SandboxTokenView: View {
         .navigationTitle(Bi("漏洞路由与沙盒令牌", "Exploit Route & Tokens"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
-            selectedRoute = Int(GXAccessRouteSelected().rawValue)
+            selectedRouteRaw = Int(GXAccessRouteSelected().rawValue)
             paths = GXSandboxToken.activeTokenPaths()
             helperToken = GXSandboxToken.lastHelperToken
         }

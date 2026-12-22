@@ -10,6 +10,7 @@ import SwiftUI
 
 struct ContentView: View {
     @AppStorage("ogMachineName") var ogMachineName = ""
+    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
     @EnvironmentObject var mgr: ErosionManager
     @ObservedObject private var stagingVault = APFSStagingVault.shared
     @State private var showSettings = false
@@ -18,15 +19,23 @@ struct ContentView: View {
         NavigationStack {
             List {
                 if isWorseQueryPatchedOS() {
+                    let forcedWorseQuery = (GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto) == .worseQuery
                     Section {
                         CompactAlert(
-                            title: Bi("已启用 splork 路由 (iOS 27.3+)", "splork Route Active (iOS 27.3+)"),
-                            symbol: "bolt.shield.fill",
-                            text: Bi(
-                                "当前系统已修补 worse_query，ErosionX 已自动切换至 splork 路由，完整支持 iOS 26.0 – 27.4 Beta 读写访问。",
-                                "worse_query is patched on this OS; ErosionX automatically switched to the splork route (supports iOS 26.0 – 27.4 Beta)."
-                            ),
-                            color: .blue
+                            title: forcedWorseQuery
+                                ? Bi("当前强制选择了 worse_query (iOS 27.3+ 已修补)", "worse_query Forced on iOS 27.3+ (Patched)")
+                                : Bi("已启用 splork 路由 (iOS 27.3+)", "splork Route Active (iOS 27.3+)"),
+                            symbol: forcedWorseQuery ? "exclamationmark.triangle.fill" : "bolt.shield.fill",
+                            text: forcedWorseQuery
+                                ? Bi(
+                                    "当前系统已修补 worse_query，请在「漏洞路由与沙盒令牌」中切换回 Auto 或 splork 以恢复完整读写能力。",
+                                    "worse_query is patched on this OS; switch Exploit Route back to Auto or splork for full access."
+                                )
+                                : Bi(
+                                    "当前系统已修补 worse_query，ErosionX 已自动切换至 splork 路由，完整支持 iOS 26.0 – 27.4 Beta 读写访问。",
+                                    "worse_query is patched on this OS; ErosionX automatically switched to the splork route (supports iOS 26.0 – 27.4 Beta)."
+                                ),
+                            color: forcedWorseQuery ? .orange : .blue
                         )
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)

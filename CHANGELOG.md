@@ -3,6 +3,14 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.0.1 (Build 2) — 2026-12-23
+
+1. **修复「漏洞路由与沙盒令牌」切换分段选择器时「当前激活策略」滞后一步（对应不上）的 UI 状态同步 Bug**：
+   - 原 `SandboxTokenView` 使用 `@State` + `.onChange` 更新底层 `NSUserDefaults`，导致 SwiftUI 在 `.onChange` 写入前先完成 `body` 求值，「当前激活策略」始终读取到上一次点击的旧路由；
+   - 现改为 `@AppStorage("ErosionX.access.route.v1")` + 同步自定义 `Binding<Int>`，点击或滑动分段控件（`Auto` / `splork` / `worse_query`）的同一渲染帧即刻同步更新底层路由、释放旧句柄并实时刷新 `SandboxTokenView`、`SettingsView` 与主页状态横幅。
+
+---
+
 ## ErosionX v1.0.0 (Build 1) — 2026-12-23
 
 将 **[huami1314 / GestaltX v1.2.4 (`c0869e0`)](https://github.com/huami1314/GestaltX)** 特有的底层路由更新与个性化模块智能合入 **[Kianuni / Erosion-CN v1.0.11](https://github.com/Kianuni/Erosion-CN)**，并使用独立 Bundle ID `com.altion.ErosionX` 发布：
