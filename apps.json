@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.0.0",
-      "buildVersion": "1",
-      "versionDate": "2026-12-22T21:11:35Z",
-      "versionDescription": "## ErosionX v1.0.0 (Build 1)\n\n> **系统兼容性 / System Compatibility**：完整支持 **`iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta`**（内置 `splork` + `worse_query` + `blobswap` 统一沙盒路由，自动保护 `LiveContainer` 宿主证书容器）  \n> **Bundle ID**：`com.altion.ErosionX`（默认 App Group：`group.com.altion.ErosionX`，运行时自动识别重签证书注入的任意安全 `group.*`）\n\n---\n\n### 核心合入与升级亮点 / What's New\n\n1. **合入 `splork` (`hotd0g` fork) 沙盒路由，突破 `iOS 27.3+` 封堵并打通 `iOS 26.0 – 27.4 Beta` 全版本读写**\n   - 同步 GestaltX `v1.2.4` (`c0869e0`) 最新底层路由：`iOS 27.3 / 27.3.1 / 27.4 Beta` 自动启用 `splork` 父目录授权 + 单组竞态置换（含 `containermanagerd` 容器 UUID 切换实时重同步与崩溃备份启动自愈）；`iOS 26.0 – 27.2.1` 自动启用多标志位（`0x81 / 0x09 / 0x08`）无损缓存备份查询，不再清空共享 App Group 原有的 `Library/Caches`。\n   - 支持在 `设置 / 系统底层 → 漏洞路由与沙盒令牌` 随时切换 `Auto` / `splork` / `worse_query`。\n\n2. **`LiveContainer` 活动证书与数据防毁保护**\n   - 自动检测 `LiveContainer` 运行环境及证书键值（`LCCertificateData`），`iOS 27.3+` 严禁对活动容器执行根目录竞态置换（自动选用额外的非活动空/骨架 App Group；`iOS 27.2` 及以下安全走仅触碰 `Library/Caches` 的无损置换路线）。\n\n3. **新增 `Sandbox Token (blobswap)` 跨包沙盒令牌管理**\n   - 支持一键签发并复制可跨 Bundle ID 使用的读写沙盒扩展令牌（覆盖应用容器、AppGroup、Media、Library 与 `MobileGestalt` 缓存），也支持从剪贴板导入外部 `blobswap` 令牌并在每次启动时自动消费生效。\n\n4. **新增免改机型 `SiriMode=2` 开关 & 「仅恢复硬件身份（修复 Face ID / 听写）」**\n   - 支持不伪装 `ProductType` 开启 `SiriMode = 2` 请求新版 Siri AI 界面；\n   - 支持从已校验原厂备份中单独还原 `ProductType`、主板型号 (`HWModelStr`)、`CPU` 与对应监管型号，同时完整保留已开启的 Apple 智能与地区解锁配置，一键修复旧工具伪装机型导致的面容 ID 与听写失效。\n\n5. **内置相册视频转 30fps 动态锁屏壁纸 (`VideoCAML`)**\n   - 在「自定义锁屏壁纸」直接选择相册短视频（最多 5 段，支持首尾往返循环与最高 60 秒扩展时长）端侧直转原生 `CAML` 动态壁纸包并一键写入 `PosterBoard`，附带 `IPSettingsUtilities` 壁纸合集索引一键刷新。\n\n6. **新增「应用启动图定制」与「应用通知铃声替换」**\n   - **应用启动图定制**：预览已装应用 `SplashBoard` 启动快照、按原始像素尺寸保存至系统相册、选择相册照片替换启动画面，并在同目录自动生成带 SHA-256 xattr 校验的 `.bak` 原厂备份支持一键还原（兼容既有 GestaltX 备份）。\n   - **应用通知铃声替换**：试听与替换应用通知音效，支持**免电脑 / 免 LocalDevVPN 直接在端侧扫描应用 `.app` 安装包内置铃声文件名**（并内置微信 `in.caf`、QQ、支付宝、Telegram 等预设），导入 30 秒内任意常见音频自动重采样转码写入 `Library/Sounds` 同名优先覆盖，随时一键还原。\n\n7. **完整保留 Erosion-CN `v1.0.11` 全部防白苹果加固与跨容器工具箱**\n   - 原位覆盖写入（`pwrite` + `F_FULLFSYNC`）重启不反弹、无损 CoreFoundation 类型直通防相机黑屏、动态解析本机 `libMobileGestalt.dylib` 720+ 二进制槽位、沙盒 + 系统金库双重 SHA-256 备份、国行 Apple 智能四要素体检与一键修复、APFS `clonefile()` 零空间换签暂存舱、开屏广告缓存 `.erosion_adlock` 防重建锁死、Wi-Fi 局域网文件互传、容器缓存极速清理、电池寿命温控与崩溃日志诊断。\n\n---\n\n### 安装与自动更新源 / Installation & AltSource\n\n- **SideStore / AltStore / Feather / LiveContainer 自动更新源**：\n  ```text\n  https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json\n  ```\n- **安装包 (`IPA`)**：`ErosionX_v1.0.0_Bilingual.ipa`（`7,399,385` bytes，自签安装时请保留 `App Group` 权限）\n- **SHA-256**：`1ccb437d5ad8d2129625f124e4cf621e870f8c773347913cc4532d57dec4adc4`",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.0.0/ErosionX_v1.0.0_Bilingual.ipa",
-      "size": 7399385,
+      "version": "1.0.1",
+      "buildVersion": "2",
+      "versionDate": "2026-12-22T21:24:33Z",
+      "versionDescription": "## ErosionX v1.0.1 (Build 2)\n\n### Bug 修复 / Fixes\n- **修复「漏洞路由与沙盒令牌」切换分段选择器时「当前激活策略」滞后一步（对应不上）的 UI 状态同步 Bug**：\n  - 原 `SandboxTokenView` 使用 `@State` + `.onChange` 写入 `NSUserDefaults`，导致 SwiftUI 在 `.onChange` 执行前先完成 `body` 渲染，「当前激活策略」始终显示上一次选中的旧策略；\n  - 现重构为 `@AppStorage(\"ErosionX.access.route.v1\")` + 同步自定义 `Binding<Int>`，点击或滑动切换 `Auto` / `splork` / `worse_query` 的同一渲染帧即刻同步更新底层路由、释放旧句柄，并实时刷新 `漏洞路由与沙盒令牌` 页面、`设置` 页副标题及主页状态横幅。\n- **Fixed off-by-one route display lag in `SandboxTokenView`**:\n  - Replaced `@State` + `.onChange` with `@AppStorage(\"ErosionX.access.route.v1\")` and a synchronous `Binding<Int>` so tapping or dragging across `Auto` / `splork` / `worse_query` updates the active strategy label, underlying route, Settings subtitle, and Home status banner in the exact same render pass.",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.0.1/ErosionX_v1.0.1_Bilingual.ipa",
+      "size": 7399160,
       "versions": [
+        {
+          "version": "1.0.1",
+          "buildVersion": "2",
+          "date": "2026-12-22T21:24:33Z",
+          "localizedDescription": "## ErosionX v1.0.1 (Build 2)\n\n### Bug 修复 / Fixes\n- **修复「漏洞路由与沙盒令牌」切换分段选择器时「当前激活策略」滞后一步（对应不上）的 UI 状态同步 Bug**：\n  - 原 `SandboxTokenView` 使用 `@State` + `.onChange` 写入 `NSUserDefaults`，导致 SwiftUI 在 `.onChange` 执行前先完成 `body` 渲染，「当前激活策略」始终显示上一次选中的旧策略；\n  - 现重构为 `@AppStorage(\"ErosionX.access.route.v1\")` + 同步自定义 `Binding<Int>`，点击或滑动切换 `Auto` / `splork` / `worse_query` 的同一渲染帧即刻同步更新底层路由、释放旧句柄，并实时刷新 `漏洞路由与沙盒令牌` 页面、`设置` 页副标题及主页状态横幅。\n- **Fixed off-by-one route display lag in `SandboxTokenView`**:\n  - Replaced `@State` + `.onChange` with `@AppStorage(\"ErosionX.access.route.v1\")` and a synchronous `Binding<Int>` so tapping or dragging across `Auto` / `splork` / `worse_query` updates the active strategy label, underlying route, Settings subtitle, and Home status banner in the exact same render pass.",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.0.1/ErosionX_v1.0.1_Bilingual.ipa",
+          "size": 7399160,
+          "sha256": "b7400b97747055a7f1fb9710f8c50ce135af4d3d85d99d1d1b9e89fe93df44a4",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.0.0",
           "buildVersion": "1",
