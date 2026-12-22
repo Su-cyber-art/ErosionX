@@ -3,6 +3,16 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.1.1 (Build 4) — 2026-12-23
+
+1. **采用 Apple 原生组件重构「功能修改」工作台页面（告别纯文字大长列表）**：
+   - **原生双列分区卡片工作台（Apple「提醒事项 / 快捷指令」Bento 风格）**：默认一屏展示顶部的 **「常用直达」双列磁贴** 与 **6 大「功能分区」原生卡片**（右上角带实时数量角标与圆环渐变 SF Symbol 图标），点击分区推入仅 4–6 项的二级页面，彻底告别 30 行无图标大列表；
+   - **原生 iOS「设置」风格二级详情与切换模式**：每个功能均配备标准连续曲率圆角（`style: .continuous`）渐变色 SF Symbol 图标徽章 + 主标题 + 单行功能摘要；右上角工具栏原生 `Menu` 支持随时在「分区卡片工作台」与「系统设置分组列表」间一键切换；
+   - **原生 `.searchable` 全局实时搜索 + `ContentUnavailableView.search` + 自定义置顶**：输入中英文关键词（如 `eSIM`、`状态栏`、`VPN`、`录音`、`卡面`）即刻跨分类筛选直达；支持左滑或长按原生 `.contextMenu` 自由将任意功能固定到顶部常用面板；
+   - **统一「文件浏览」与全局 `TabView` 原生图标排版**：升级为 iOS 18+/26+ 原生 `Tab` + `.tabViewStyle(.sidebarAdaptable)`，并为 `FMRootView` 所有目录入口补齐对齐的原生 `Label` SF Symbol 图标。
+
+---
+
 ## ErosionX v1.1.0 (Build 3) — 2026-12-23
 
 全量智能合入 **[huami1314 / Facet v0.2.6 (`9880db5`)](https://github.com/huami1314/Facet)** 全部 12 大 `/private/var/mobile/Library` 用户态定制模块、统一备份还原中心与快捷指令动作，以及 **[jailbreakdotparty / Erosion (`53da3fd`)](https://github.com/jailbreakdotparty/Erosion)** `v1.0` 之后的最新更新（保持单主应用 Target `com.altion.ErosionX`，不捆绑额外扩展 Target 以节省个人证书 App ID 配额）：

@@ -59,22 +59,17 @@ struct ErosionApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $currentTab) {
-                ContentView()
-                    .tabItem {
-                        Label("主页", systemImage: "house")
-                    }
-                    .tag(0)
-                TweaksView()
-                    .tabItem {
-                        Label("功能修改", systemImage: "wrench.and.screwdriver")
-                    }
-                    .tag(1)
-                FMRootView()
-                    .tabItem {
-                        Label("文件浏览", systemImage: "folder")
-                    }
-                    .tag(2)
+                Tab("主页", systemImage: "house", value: 0) {
+                    ContentView()
+                }
+                Tab("功能修改", systemImage: "square.grid.2x2", value: 1) {
+                    TweaksView()
+                }
+                Tab("文件浏览", systemImage: "folder", value: 2) {
+                    FMRootView()
+                }
             }
+            .tabViewStyle(.sidebarAdaptable)
             .id(langMgr.refreshID)
             .environment(\.locale, langMgr.effectiveLocale)
             .environmentObject(mgr)

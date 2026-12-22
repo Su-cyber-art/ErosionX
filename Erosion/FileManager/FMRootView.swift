@@ -59,9 +59,21 @@ struct FMRootView: View {
                             systemImage: "lock.shield"
                         )
                     }
-                    NavigationLink("MobileGestalt 缓存目录", destination: FileBrowserView(path: MGURL.fsGestaltURL.deletingLastPathComponent(), shouldGrant: true))
-                    NavigationLink("系统配置描述文件目录", destination: FileBrowserView(path: FSURL.configProfiles, shouldGrant: true))
-                    NavigationLink("本应用文档目录 (Documents)", destination: FileBrowserView(path: URL.documentsDirectory))
+                    NavigationLink {
+                        FileBrowserView(path: MGURL.fsGestaltURL.deletingLastPathComponent(), shouldGrant: true)
+                    } label: {
+                        Label("MobileGestalt 缓存目录", systemImage: "cpu")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.configProfiles, shouldGrant: true)
+                    } label: {
+                        Label("系统配置描述文件目录", systemImage: "checkmark.shield")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: URL.documentsDirectory)
+                    } label: {
+                        Label("本应用文档目录 (Documents)", systemImage: "doc.text")
+                    }
                 } header: {
                     HeaderLabel("快捷访问", symbol: "bolt")
                 }
@@ -100,25 +112,61 @@ struct FMRootView: View {
                 }
                 
                 Section {
-                    NavigationLink(Bi("用户库目录 (/var/mobile/Library)", "Mobile Library (/var/mobile/Library)"), destination: FileBrowserView(path: FSURL.library, shouldGrant: true))
-                    NavigationLink(Bi("媒体与相册目录 (/var/mobile/Media)", "Mobile Media (/var/mobile/Media)"), destination: FileBrowserView(path: FSURL.media, shouldGrant: true))
-                    NavigationLink(Bi("容器总根目录 (/var/mobile/Containers)", "Containers Root (/var/mobile/Containers)"), destination: FileBrowserView(path: FSURL.containersRoot, shouldGrant: true))
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.library, shouldGrant: true)
+                    } label: {
+                        Label(Bi("用户库目录 (/var/mobile/Library)", "Mobile Library (/var/mobile/Library)"), systemImage: "books.vertical")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.media, shouldGrant: true)
+                    } label: {
+                        Label(Bi("媒体与相册目录 (/var/mobile/Media)", "Mobile Media (/var/mobile/Media)"), systemImage: "photo.on.rectangle")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.containersRoot, shouldGrant: true)
+                    } label: {
+                        Label(Bi("容器总根目录 (/var/mobile/Containers)", "Containers Root (/var/mobile/Containers)"), systemImage: "externaldrive")
+                    }
                 } header: {
                     HeaderLabel(Bi("用户主目录 (splork / blobswap)", "Mobile Roots (splork / blobswap)"), symbol: "folder.badge.gearshape")
                 }
 
                 Section {
-                    NavigationLink("应用数据容器 (Data)", destination: FileBrowserView(path: FSURL.appContainers, isContainer: true))
-                    NavigationLink("插件数据容器 (Plugin)", destination: FileBrowserView(path: FSURL.appPlugins, isContainer: true))
-                    NavigationLink("共享应用组 (App Groups)", destination: FileBrowserView(path: FSURL.appGroup, isContainer: true))
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.appContainers, isContainer: true)
+                    } label: {
+                        Label("应用数据容器 (Data)", systemImage: "app.badge")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.appPlugins, isContainer: true)
+                    } label: {
+                        Label("插件数据容器 (Plugin)", systemImage: "puzzlepiece.extension")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.appGroup, isContainer: true)
+                    } label: {
+                        Label("共享应用组 (App Groups)", systemImage: "square.stack.3d.up")
+                    }
                 } header: {
                     HeaderLabel("应用程序", symbol: "square.grid.2x2")
                 }
                 
                 Section {
-                    NavigationLink("守护进程容器 (Daemon)", destination: FileBrowserView(path: FSURL.internalDaemons, isContainer: true))
-                    NavigationLink("系统数据容器 (System)", destination: FileBrowserView(path: FSURL.systemData, isContainer: true))
-                    NavigationLink("系统共享组容器 (SystemGroup)", destination: FileBrowserView(path: FSURL.sysGroup, isContainer: true))
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.internalDaemons, isContainer: true)
+                    } label: {
+                        Label("守护进程容器 (Daemon)", systemImage: "gearshape.2")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.systemData, isContainer: true)
+                    } label: {
+                        Label("系统数据容器 (System)", systemImage: "internaldrive")
+                    }
+                    NavigationLink {
+                        FileBrowserView(path: FSURL.sysGroup, isContainer: true)
+                    } label: {
+                        Label("系统共享组容器 (SystemGroup)", systemImage: "lock.laptopcomputer")
+                    }
                 } header: {
                     HeaderLabel("系统容器", symbol: "gear")
                 }
