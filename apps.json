@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.1.0",
-      "buildVersion": "3",
-      "versionDate": "2026-12-22T23:38:38Z",
-      "versionDescription": "## ErosionX v1.1.0 (Build 3) — 四合一全量升级\n\n全量智能合入 **[huami1314 / Facet v0.2.6](https://github.com/huami1314/Facet)** 全部 12 大 `/private/var/mobile/Library` 用户态模块、统一备份中心与快捷指令动作，以及 **[jailbreakdotparty / Erosion (`53da3fd`)](https://github.com/jailbreakdotparty/Erosion)** `v1.0` 之后的最新更新（保持单一主应用 Target `com.altion.ErosionX`，零额外 Widget 扩展 Target，不额外消耗个人 Apple ID 7 天侧载 App ID 名额）。\n\n### 新增功能亮点 / Highlights\n1. **高频破限工具（免改 `MobileGestalt`）**：\n   - **隔空投送（AirDrop）永久「对所有人开放」**：写入 `com.apple.sharingd.plist` 并触发 Darwin 通知当场秒生效，免注销/免重启解除 10 分钟自动回退限制（国行与外版通用）。\n   - **通话录音提示音静音**：原地替换通话录音开始/结束披露音为静音音频，支持 `UF_IMMUTABLE` 文件锁与一键原样还原。\n   - **Apple Watch 跨版本双向配对**：修改 `NanoRegistry` 配对兼容版本上下限与停更芯片列表，支持低系统 iPhone 免升级配对高版本新表，或高系统复活停更老表。\n2. **状态栏、加强版 Liquid Glass、原生相机与 80+ 项系统隐藏开关**：\n   - **状态栏深度定制**：自动兼容 iOS 26 结构体与 iOS 27+ `StatusBarOverrides.archive`，支持自定义主/副卡运营商文字、网络标（`5G` / `5GA` / `5G+` / `LTE` / `卫星`）、信号/Wi-Fi 格数、时钟文字、电量百分比，以及隐藏 VPN、定位、方向锁定、闹钟、静音铃铛、专注、蓝牙等状态栏图标，支持预设保存与 JSON 导入导出。\n   - **Liquid Glass 精细定制**：带实时动态预览，支持去除透明玻璃黑影、Dock / 文件夹 / 小组件独立去亮边、高光与折射微调、强制老旧或禁用液态玻璃的第三方 App 开启液态玻璃。\n   - **原生相机隐藏专业开关**：开启取景框实时直方图、长焦放大画中画（Zoom PIP）、常驻快门速度 / 白平衡 / 光圈 / 对焦距离读数、前后双摄同时录像、倒计时单拍、夜间防星芒及 iOS 27 `Personal Photographer` 模式。\n   - **跨 11 域 `cfprefsd` 安全偏好引擎**：读写前后通过 `_CFPreferencesFlushCachesForIdentifier` 双向刷写 `cfprefsd` 缓存、强制 `bplist00` 二进制校验并逐键保存原始快照（还原绝不覆盖无关系统设置），同时融合原版 `Erosion` 最新全局开关（时间显示秒数 `HH:mm:ss`、操作按钮映射相机控制键、强制应用横屏、禁止自动变暗、显示隐藏系统应用、外接显示器高刷 VRR、Safari 无限标签与 iOS 27 网页自动深色、全局 Metal FPS HUD 等）。\n3. **钱包卡包、真锁屏密码按键主题、CarPlay 壁纸与桌面图标/角标套件**：\n   - **Apple 钱包（Wallet）卡面美化**：扫描卡片、交互式拖动缩放裁剪（`1536×969`）、50+ 内置卡面画廊、文字叠加与批量换卡面。\n   - **真锁屏密码按键主题**：支持导入 `.passthm` / `.zip` 锁屏 0–9 密码圆键主题包，事务级缓存写入读回与一键还原。\n   - **CarPlay 车载壁纸替换**：预览并原地替换车载深浅色 `.cpbitmap` 壁纸。\n   - **自定义桌面图标、AI 桌面图标整理与应用红点角标**：支持免跳横幅替换桌面图标并隐藏原应用、桌面布局快照与 AI 智能分类整理、自定义红点文字/数字或通过系统「快捷指令」一键清空全机红点角标。\n   - **统一备份还原中心**：集中管理并一键恢复上述所有 `/var/mobile/Library` 原地备份。\n4. **原版 `Erosion` 最新更新同步**：\n   - 文件浏览器首页新增 `/var/mobile/Library`、`/var/mobile/Media` 与 `/var/mobile/Containers` 一键直达入口；\n   - 补齐 `iOS 27.2+` `com.apple.containermanager.identity` 容器扩展属性解析；\n   - `Facet` 底层自动继承 `ErosionX` 已导入的 `blobswap` 沙盒令牌并在容器路径自动回退 `worse_query`。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.0/ErosionX_v1.1.0_Bilingual.ipa",
-      "size": 8689797,
+      "version": "1.1.1",
+      "buildVersion": "4",
+      "versionDate": "2026-12-22T23:53:32Z",
+      "versionDescription": "## ErosionX v1.1.1 (Build 4) — Apple 原生工作台界面重构\n\n### UI / UX 重构升级\n- **采用 Apple 原生组件重构「功能修改」工作台（告别纯文字大长列表）**：\n  - **原生双列分区卡片工作台（Apple「提醒事项 / 快捷指令」Bento 风格）**：默认一屏展示顶部的 **「常用直达」双列磁贴** 与 **6 大「功能分区」原生圆角卡片**（带渐变圆环 SF Symbol 图标与实时功能数量角标），点击任意分区推入仅 4–6 项的清爽二级页面，无需在 30 多行的纯文字大列表中反复上下翻找。\n  - **原生 iOS「设置」风格列表项与布局切换**：所有功能均配备标准 `30×30` 连续曲率圆角（`style: .continuous`）渐变色 SF Symbol 图标徽章 + 主标题 + 单行功能摘要；右上角原生工具栏 `Menu` 支持随时在 **「分区卡片工作台」** 与 **「系统设置分组列表」** 之间一键切换。\n  - **原生 `.searchable` 全局实时搜索 + 自定义常用置顶**：输入中英文关键词（如 `状态栏`、`eSIM`、`VPN`、`录音`、`卡面`）即刻跨分类筛选直达；支持左滑或长按原生 `.contextMenu` 自由将任意高频功能固定到顶部常用直达面板。\n- **统一「文件浏览」与全局 `TabView` 原生图标排版**：\n  - 升级为 iOS 18+/26+ 原生 `Tab` + `.tabViewStyle(.sidebarAdaptable)`（适配 iPhone 液态玻璃悬浮底栏与 iPad 自适应顶栏/侧栏），并为「文件浏览」全部目录入口补齐对齐的原生 SF Symbol 图标。",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.1/ErosionX_v1.1.1_Bilingual.ipa",
+      "size": 8731119,
       "versions": [
+        {
+          "version": "1.1.1",
+          "buildVersion": "4",
+          "date": "2026-12-22T23:53:32Z",
+          "localizedDescription": "## ErosionX v1.1.1 (Build 4) — Apple 原生工作台界面重构\n\n### UI / UX 重构升级\n- **采用 Apple 原生组件重构「功能修改」工作台（告别纯文字大长列表）**：\n  - **原生双列分区卡片工作台（Apple「提醒事项 / 快捷指令」Bento 风格）**：默认一屏展示顶部的 **「常用直达」双列磁贴** 与 **6 大「功能分区」原生圆角卡片**（带渐变圆环 SF Symbol 图标与实时功能数量角标），点击任意分区推入仅 4–6 项的清爽二级页面，无需在 30 多行的纯文字大列表中反复上下翻找。\n  - **原生 iOS「设置」风格列表项与布局切换**：所有功能均配备标准 `30×30` 连续曲率圆角（`style: .continuous`）渐变色 SF Symbol 图标徽章 + 主标题 + 单行功能摘要；右上角原生工具栏 `Menu` 支持随时在 **「分区卡片工作台」** 与 **「系统设置分组列表」** 之间一键切换。\n  - **原生 `.searchable` 全局实时搜索 + 自定义常用置顶**：输入中英文关键词（如 `状态栏`、`eSIM`、`VPN`、`录音`、`卡面`）即刻跨分类筛选直达；支持左滑或长按原生 `.contextMenu` 自由将任意高频功能固定到顶部常用直达面板。\n- **统一「文件浏览」与全局 `TabView` 原生图标排版**：\n  - 升级为 iOS 18+/26+ 原生 `Tab` + `.tabViewStyle(.sidebarAdaptable)`（适配 iPhone 液态玻璃悬浮底栏与 iPad 自适应顶栏/侧栏），并为「文件浏览」全部目录入口补齐对齐的原生 SF Symbol 图标。",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.1/ErosionX_v1.1.1_Bilingual.ipa",
+          "size": 8731119,
+          "sha256": "7ed07dcc02d9b18c44dee715eb8654ff5f2e4f34f55aeefcc255273751e416df",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.1.0",
           "buildVersion": "3",
