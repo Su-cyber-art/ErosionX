@@ -61,6 +61,7 @@ struct CacheCleanerView: View {
     nonisolated private static let autoSelectThresholdBytes: Int64 = 1024 * 1024
 
     nonisolated private static let protectedBundleIDs: Set<String> = [
+        "com.altion.ErosionX",
         "com.jbdotparty.Erosion",
         "com.apple.PosterBoard",
         "com.apple.springboard",
@@ -425,7 +426,7 @@ struct CacheCleanerView: View {
 
             var deniedContainers: Set<String> = []
             var result: [ContainerCacheEntry] = []
-            let selfBID = Bundle.main.bundleIdentifier ?? "com.jbdotparty.Erosion"
+            let selfBID = Bundle.main.bundleIdentifier ?? "com.altion.ErosionX"
             var completedCount = 0
             var lastUIUpdate = CFAbsoluteTimeGetCurrent()
 

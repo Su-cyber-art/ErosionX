@@ -127,6 +127,9 @@ func mgKeyDisplayName(_ key: String) -> String {
         MGKey.intBuild: L("内部版本标识"),
         MGKey.srd: L("安全研究设备 (SRD)"),
         MGKey.prodType: L("机型标识符 (ProductType)"),
+        MGKey.hwModelStr: Bi("主板型号 (HWModelStr)", "Board Model (HWModelStr)"),
+        MGKey.cpuArch: Bi("处理器架构 (CPU)", "CPU Architecture"),
+        MGKey.siriMode: Bi("Siri AI 模式 (SiriMode)", "Siri AI Mode (SiriMode)"),
         MGKey.modelNameOuter1: L("设备产品名称"),
         MGKey.modelNameOuter2: L("设备市场名称"),
         MGKey.crashDet: L("车祸检测"),
@@ -634,6 +637,103 @@ func mgExecuteFactoryRestore(alsoResetConfigAndKeypad: Bool) -> MGFactoryRestore
         return .restoredSuccessfully(details: summary)
     } catch {
         return .failed(reason: error.localizedDescription)
+    }
+}
+
+/// Restores ONLY the hardware identity fields (ProductType, HWModelStr, CPU, and matching RegulatoryModelNumber)
+/// from the verified factory backup while keeping AI, SiriMode, Region, and green-tea settings intact.
+/// Fixes Face ID and Dictation broken by hardware spoofing (ported from GestaltX #128).
+func mgExecuteHardwareIdentityRestore() -> Result<String, Error> {
+    let fm = FileManager.default
+    let cacheDir = MGURL.fsGestaltURL.deletingLastPathComponent()
+    if !fm.isWritableFile(atPath: cacheDir.path) {
+        let res = wq.grantAccess(path: cacheDir.path)
+        if !res.0 && !fm.isWritableFile(atPath: cacheDir.path) {
+            return .failure(NSError(domain: "ErosionX", code: -1, userInfo: [
+                NSLocalizedDescriptionKey: Bi("无法获取 MobileGestalt 目录写入权限。", "Could not obtain write access to MobileGestalt directory.")
+            ]))
+        }
+    }
+
+    if !fm.fileExists(atPath: MGURL.savedGestaltURL.path),
+       mgHasSyncedSystemVault(),
+       let vaultData = try? Data(contentsOf: MGURL.systemVaultGestaltURL) {
+        let hex = mgComputeSHA256Hex(vaultData)
+        try? vaultData.write(to: MGURL.savedGestaltURL, options: .atomic)
+        mgExcludeFromCloudBackup(MGURL.savedGestaltURL)
+        try? Data(hex.utf8).write(to: MGURL.savedGestaltSHA256URL, options: .atomic)
+        mgExcludeFromCloudBackup(MGURL.savedGestaltSHA256URL)
+    }
+
+    let integrityCheck = mgVerifyOriginalBackupIntegrity()
+    guard integrityCheck.0,
+          let ogDict = NSDictionary(contentsOf: MGURL.savedGestaltURL),
+          let ogExtra = ogDict["CacheExtra"] as? NSDictionary else {
+        return .failure(NSError(domain: "ErosionX", code: -2, userInfo: [
+            NSLocalizedDescriptionKey: Bi("未找到通过校验的原厂备份，请先导入原机备份或使用「清除并重建缓存」。", "No verified factory backup found. Import a verified backup or use Clean Cache Rebuild.")
+        ]))
+    }
+
+    guard let liveBytes = try? Data(contentsOf: MGURL.fsGestaltURL),
+          let candidate = try? PropertyListSerialization.propertyList(from: liveBytes, options: [.mutableContainersAndLeaves], format: nil) as? NSMutableDictionary,
+          let liveExtra = candidate["CacheExtra"] as? NSMutableDictionary else {
+        return .failure(NSError(domain: "ErosionX", code: -3, userInfo: [
+            NSLocalizedDescriptionKey: Bi("无法读取当前系统 MobileGestalt 缓存。", "Could not read current device MobileGestalt cache.")
+        ]))
+    }
+
+    let actualHW = machineName()
+    let ogProd = (ogExtra[MGKey.prodType] as? String) ?? actualHW
+    if !actualHW.isEmpty && ogProd != actualHW {
+        return .failure(NSError(domain: "ErosionX", code: -4, userInfo: [
+            NSLocalizedDescriptionKey: Bi("原厂备份记录的机型 (\(ogProd)) 与内核真实硬件 (\(actualHW)) 不符，已拒绝覆盖！", "Backup ProductType (\(ogProd)) does not match kernel hardware (\(actualHW)).")
+        ]))
+    }
+
+    var restoredFields: [String] = []
+    for key in [MGKey.prodType, MGKey.hwModelStr, MGKey.cpuArch] {
+        let fallback: Any? = (key == MGKey.prodType && !actualHW.isEmpty) ? actualHW : nil
+        if let ogVal = ogExtra[key] ?? fallback {
+            if !mgPlistValuesEqual(liveExtra[key], ogVal) {
+                liveExtra[key] = ogVal
+                restoredFields.append(mgKeyDisplayName(key))
+            }
+        }
+    }
+
+    let isFullUSUnlocked = (liveExtra[MGKey.regionCode] as? String) == "LL" && (liveExtra[MGKey.regionSysconfig] as? String) == "LL/A"
+    let ogRegModel = (ogExtra[MGKey.regModelNumber] as? String) ?? ""
+    if isFullUSUnlocked, let trueUSModel = usRegulatoryModelNumber(productType: actualHW, originalRegModel: ogRegModel) {
+        if (liveExtra[MGKey.regModelNumber] as? String) != trueUSModel {
+            liveExtra[MGKey.regModelNumber] = trueUSModel
+            restoredFields.append(mgKeyDisplayName(MGKey.regModelNumber))
+        }
+    } else if !ogRegModel.isEmpty && (liveExtra[MGKey.regModelNumber] as? String) != ogRegModel {
+        liveExtra[MGKey.regModelNumber] = ogRegModel
+        restoredFields.append(mgKeyDisplayName(MGKey.regModelNumber))
+    }
+
+    if restoredFields.isEmpty {
+        return .success(Bi("当前硬件身份字段（机型、主板、CPU、监管型号）已是本机真实值，无需修改。", "Hardware identity fields already match this device's physical hardware."))
+    }
+
+    do {
+        let encoded = try PropertyListSerialization.data(fromPropertyList: candidate, format: .binary, options: 0)
+        let writeRes = mgWriteDetailed(encoded)
+        guard writeRes.0 else {
+            return .failure(NSError(domain: "ErosionX", code: -5, userInfo: [NSLocalizedDescriptionKey: writeRes.1]))
+        }
+        if let freshBytes = try? Data(contentsOf: MGURL.fsGestaltURL),
+           let freshDict = try? PropertyListSerialization.propertyList(from: freshBytes, options: [.mutableContainersAndLeaves], format: nil) as? NSMutableDictionary {
+            GestaltStore.shared.mgCurrentDict = freshDict
+        }
+        let joined = restoredFields.joined(separator: "、")
+        return .success(Bi(
+            "已精准恢复本机真实硬件身份（\(joined)），同时完整保留了现有的 AI 与地区解锁设置。\n\n请手动关机重启设备，随后测试面容 ID (Face ID) 与键盘听写。",
+            "Restored physical hardware identity (\(joined)) while preserving your AI and region settings.\n\nRestart the device and test Face ID and dictation."
+        ))
+    } catch {
+        return .failure(error)
     }
 }
 

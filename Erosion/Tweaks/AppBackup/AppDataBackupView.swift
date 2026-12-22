@@ -661,6 +661,7 @@ struct AppDataBackupView: View {
     }
 
     private static let protectedSystemBundleIDs: Set<String> = [
+        "com.altion.ErosionX",
         "com.jbdotparty.Erosion",
         "com.apple.springboard",
         "com.apple.PosterBoard",

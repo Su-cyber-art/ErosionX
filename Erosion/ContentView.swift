@@ -20,13 +20,13 @@ struct ContentView: View {
                 if isWorseQueryPatchedOS() {
                     Section {
                         CompactAlert(
-                            title: Bi("当前系统不支持", "Unsupported iOS Version"),
-                            symbol: "exclamationmark.octagon.fill",
+                            title: Bi("已启用 splork 路由 (iOS 27.3+)", "splork Route Active (iOS 27.3+)"),
+                            symbol: "bolt.shield.fill",
                             text: Bi(
-                                "iOS 27.3 beta 2+（及 26.7.3+）已修复沙盒漏洞，最高支持至 iOS 27.3 beta 1（推荐 27.2.1）。",
-                                "iOS 27.3 beta 2+ (and 26.7.3+) patched the sandbox exploit. Supported up to iOS 27.3 beta 1 (27.2.1 recommended)."
+                                "当前系统已修补 worse_query，ErosionX 已自动切换至 splork 路由，完整支持 iOS 26.0 – 27.4 Beta 读写访问。",
+                                "worse_query is patched on this OS; ErosionX automatically switched to the splork route (supports iOS 26.0 – 27.4 Beta)."
                             ),
-                            color: .red
+                            color: .blue
                         )
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -34,15 +34,21 @@ struct ContentView: View {
                 }
 
                 if isRunningInLiveContainer() {
+                    let lcSafe = GXMGTokenAccess.hasSafeAppGroupForCurrentOS() || !GXSandboxToken.activeTokenPaths().isEmpty
                     Section {
                         CompactAlert(
                             title: Bi("运行于 LiveContainer", "Running in LiveContainer"),
                             symbol: "shippingbox.circle.fill",
-                            text: Bi(
-                                "若遇到授权失败，请在 LiveContainer 设置中检查宿主 App Group，或改为独立侧载。",
-                                "If authorization fails, verify host App Group settings in LiveContainer or install standalone."
-                            ),
-                            color: .orange
+                            text: lcSafe
+                                ? Bi(
+                                    "已自动保护 LiveContainer 活动证书容器，当前已检测到安全可用的 App Group 或沙盒令牌。",
+                                    "LiveContainer's active certificate App Group is protected; a safe group or sandbox token is ready."
+                                )
+                                : Bi(
+                                    "iOS 27.3+ 已拒绝覆盖宿主活动容器以保护证书。请为 LiveContainer 额外签入一个未使用的空 App Group、在设置中导入 blobswap 令牌，或独立侧载安装。",
+                                    "Protected host container on iOS 27.3+. Add an extra unused App Group to LiveContainer, import a blobswap token, or install standalone."
+                                ),
+                            color: lcSafe ? .blue : .orange
                         )
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -59,7 +65,7 @@ struct ContentView: View {
                             symbol: "externaldrive.badge.exclamationmark",
                             text: Bi(
                                 "完成还原前请勿卸载本应用。",
-                                "Do not uninstall Erosion before restoring your staged app data."
+                                "Do not uninstall ErosionX before restoring your staged app data."
                             ),
                             color: .orange
                         )
@@ -101,7 +107,7 @@ struct ContentView: View {
                     Text(Bi("恢复出厂参数将还原原厂备份，并一并清除锁屏文字、铭牌与拨号盘修改。", "Restores factory MobileGestalt backup and clears lock-screen text, asset tag, and keypad themes."))
                 }
             }
-            .navigationTitle("Erosion")
+            .navigationTitle("ErosionX")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

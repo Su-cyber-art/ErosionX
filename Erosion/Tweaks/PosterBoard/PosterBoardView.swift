@@ -41,6 +41,7 @@ struct PosterBoardView: View {
     @AppStorage("hasShownFirstRunMsg") private var hasShownFirstRunMsg = false
     
     @State private var showImporter = false
+    @State private var showVideoMaker = false
     let columns = Array(repeating: GridItem(.flexible()), count: device.userInterfaceIdiom == .pad ? 4 : 2)
 
     private var isEn: Bool { langMgr.isEnglish }
@@ -156,18 +157,53 @@ struct PosterBoardView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            VStack {
+            HStack(spacing: 10) {
                 Button {
                     ensureLocalPBDirs()
                     showImporter = true
                 } label: {
                     ButtonLabel(L("导入 .tendies 壁纸包"), symbol: "arrow.down.doc")
                 }
+                Button {
+                    ensureLocalPBDirs()
+                    showVideoMaker = true
+                } label: {
+                    ButtonLabel(Bi("视频转动态壁纸", "Video Wallpaper"), symbol: "video.badge.plus")
+                }
             }
             .buttonStyle(ActionButtonStyle())
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 15)
             .padding(.vertical, 10)
+        }
+        .sheet(isPresented: $showVideoMaker) {
+            NavigationStack {
+                VideoWallpaperMakerView { newPack, shouldApplyNow in
+                    withAnimation {
+                        tendiesArray.append(newPack)
+                    }
+                    if shouldApplyNow {
+                        let res = applyObjects([newPack])
+                        if res.0 {
+                            Haptic.shared.play(.soft)
+                            Alertinator.shared.alert(
+                                title: L("请重启 PosterBoard 以完成应用！"),
+                                body: PBMsg.finishApply,
+                                showCancel: false,
+                                actionLabel: L("继续"),
+                                action: { openApp(withBID: SysBID.poster) }
+                            )
+                        } else {
+                            Alertinator.shared.alert(title: L("应用壁纸失败！"), body: res.1)
+                        }
+                    }
+                }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(L("取消")) { showVideoMaker = false }
+                    }
+                }
+            }
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -177,6 +213,13 @@ struct PosterBoardView: View {
                         showImporter = true
                     } label: {
                         Label("导入 .tendies 壁纸包", systemImage: "arrow.down.doc")
+                    }
+
+                    Button {
+                        ensureLocalPBDirs()
+                        showVideoMaker = true
+                    } label: {
+                        Label(Bi("从相册视频制作动态壁纸", "Create Live Wallpaper from Video"), systemImage: "video.badge.plus")
                     }
                     
                     Button {
@@ -244,6 +287,15 @@ struct PosterBoardView: View {
                                     }
                                 }
                                 .disabled(!hasContainerAccess || pbContainerPath.isEmpty || isResolvingContainer)
+                                Button(Bi("刷新系统壁纸合集索引 (IPSettingsUtilities)", "Refresh System Wallpaper Collections")) {
+                                    if PosterCollectionsHelper.refreshSystemCollections() {
+                                        Haptic.shared.play(.soft)
+                                        Alertinator.shared.alert(
+                                            title: Bi("已刷新壁纸合集", "Collections Refreshed"),
+                                            body: Bi("已通知系统重建 PosterBoard 壁纸合集索引。", "Triggered PosterBoard collection index refresh.")
+                                        )
+                                    }
+                                }
                             } header: {
                                 HeaderLabel(L("数据管理"), symbol: "loupe")
                             } footer: {

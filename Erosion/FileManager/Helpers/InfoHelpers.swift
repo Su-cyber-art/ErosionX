@@ -100,14 +100,13 @@ func metadataID(from data: Data) -> String? {
 }
 
 func readMetaKey(at url: URL, key: String) -> String? {
-    if url.path.contains("/var/mobile/Containers/Shared/AppGroup") && ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 26 {
-        let handle = worse_query(url.path, group, true, false)
-        guard handle >= 0 else { return nil }
-        do { worse_query_release(handle) }
-    } else {
-        let handle = worse_query(url.path, group, false, false)
-        guard handle >= 0 else { return nil }
-        do { worse_query_release(handle) }
+    let wasActive = wq.hasActiveAccess(path: url.path)
+    let (granted, _, _) = wq.grantAccess(path: url.path, requireWrite: false)
+    guard granted else { return nil }
+    defer {
+        if !wasActive {
+            wq.releaseAccess(path: url.path)
+        }
     }
      
     guard let data = try? Data(contentsOf: url),

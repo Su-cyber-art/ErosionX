@@ -12,20 +12,20 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "Kianuni/Erosion-CN")
+REPO = os.environ.get("GITHUB_REPOSITORY", "Su-cyber-art/ErosionX")
 MAX_VERSIONS = 8
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "apps.json"
 
 LOCALIZED_DESC = (
-    "Erosion-CN 是面向 iOS / iPadOS 27.0–27.2.1 & 27.3 beta 1（及 26.x 部分功能）的中英双语系统配置与 MobileGestalt 研究工具箱（防白苹果安全加固版）。\n\n"
-    "• 原位覆盖写入（pwrite + F_FULLFSYNC）与写后全量读回校验，杜绝重启反弹与 0 字节白苹果\n"
-    "• 无损 CoreFoundation 类型直通，根治相机取景黑屏\n"
-    "• 运行时动态解析 libMobileGestalt.dylib 槽位 + 双金库 SHA-256 备份一键恢复原厂\n"
-    "• 支持国行 Apple 智能解锁、海外 eSIM 与 FaceTime 音频开启、应用存档备份、缓存清理与电池/崩溃诊断\n\n"
-    "⚠️ 签名要求：安装时请务必保留 App Group 权限（SideStore / AltStore / Feather 默认支持）。\n\n"
-    "Bilingual (English + Simplified Chinese) bootloop-hardened MobileGestalt & cross-container research toolkit for iOS/iPadOS 27.x. "
-    "Requires at least one App Group entitlement when signing."
+    "ErosionX 是面向 iOS / iPadOS 26.0 – 27.4 Beta 的全功能中英双语系统配置与 MobileGestalt 工具箱（融合 Erosion-CN 防白苹果加固基座与 GestaltX v1.2.4 全量新特性）。\n\n"
+    "• 双引擎沙盒路由（splork + worse_query + blobswap 沙盒令牌），全面支持 iOS 26.0 – 27.3.1 / 27.4 Beta，自动保护 LiveContainer 活动证书容器\n"
+    "• 原位覆盖写入（pwrite + F_FULLFSYNC）、无损 CoreFoundation 类型直通、动态解析 libMobileGestalt.dylib 槽位 + 双金库 SHA-256 备份一键恢复原厂\n"
+    "• 免改机型 SiriMode=2 与仅恢复硬件身份（一键修复机型伪装后 Face ID / 听写失效）\n"
+    "• 内置相册视频转 30fps 动态锁屏壁纸（VideoCAML）、应用启动图定制、应用通知铃声替换（免配对扫描 .app 内置铃声文件名与自动转码）\n"
+    "• 支持国行 Apple 智能与海外 eSIM / FaceTime 音频解锁、APFS 零空间换签暂存舱、开屏广告缓存锁死、缓存清理与电池/崩溃诊断\n\n"
+    "⚠️ 签名要求：安装时请保留 App Group 权限（SideStore / AltStore / Feather 默认支持）。\n\n"
+    "Bilingual (EN/ZH) bootloop-hardened MobileGestalt & cross-container toolkit for iOS/iPadOS 26.0 – 27.4 Beta, combining Erosion-CN safeguards with GestaltX v1.2.4 splork route, LiveContainer protection, blobswap tokens, video wallpapers, launch images, and notification sound replacer."
 )
 
 
@@ -77,7 +77,7 @@ def main() -> None:
     releases = json.loads(http_get_bytes(api_url).decode("utf-8"))
 
     versions_out: list[dict] = []
-    bundle_id = "com.jbdotparty.Erosion"
+    bundle_id = "com.altion.ErosionX"
 
     for rel in releases:
         if rel.get("draft") or rel.get("prerelease"):
@@ -121,7 +121,7 @@ def main() -> None:
             entry["buildVersion"] = build_ver
         entry.update({
             "date": rel.get("published_at") or rel.get("created_at"),
-            "localizedDescription": (rel.get("body") or f"Erosion-CN v{version}").strip(),
+            "localizedDescription": (rel.get("body") or f"ErosionX v{version}").strip(),
             "downloadURL": asset["browser_download_url"],
             "size": int(asset["size"]),
             "sha256": sha256,
@@ -138,10 +138,10 @@ def main() -> None:
     icon_url = f"https://raw.githubusercontent.com/{REPO}/main/PreviewIcon.png"
 
     app_obj: dict = {
-        "name": "Erosion-CN",
+        "name": "ErosionX",
         "bundleIdentifier": bundle_id,
-        "developerName": "Kianuni",
-        "subtitle": "iOS / iPadOS 系统配置与 MobileGestalt 研究工具箱（中英双语）",
+        "developerName": "Altion (Su-cyber-art)",
+        "subtitle": "iOS 26.0–27.4 Beta 系统配置与 MobileGestalt 工具箱（中英双语）",
         "localizedDescription": LOCALIZED_DESC,
         "iconURL": icon_url,
         "tintColor": "#CF7D46",
@@ -166,10 +166,10 @@ def main() -> None:
     })
 
     source_doc = {
-        "name": "Erosion-CN Official",
-        "identifier": "com.kianuni.erosion-cn.source",
-        "subtitle": "Erosion-CN 官方自动更新源 (SideStore / AltStore / Feather)",
-        "description": "Kianuni/Erosion-CN 官方软件源：基于 worse_query 的 iOS / iPadOS 系统配置与 MobileGestalt 研究工具箱（中英双语 · 防白苹果安全加固版）。每次 GitHub Release 发布自动同步。",
+        "name": "ErosionX Official",
+        "identifier": "com.altion.erosionx.source",
+        "subtitle": "ErosionX 官方自动更新源 (SideStore / AltStore / Feather)",
+        "description": "Su-cyber-art/ErosionX 官方软件源：融合 Erosion-CN 安全加固与 GestaltX v1.2.4 全量新特性的 iOS / iPadOS 26.0 – 27.4 Beta 工具箱。每次 GitHub Release 发布自动同步。",
         "iconURL": icon_url,
         "website": f"https://github.com/{REPO}",
         "tintColor": "#CF7D46",

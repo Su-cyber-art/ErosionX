@@ -12,22 +12,16 @@ import UIKit
 let vrs = ProcessInfo.processInfo.operatingSystemVersion
 // rave is the internal codename for ios 27
 func raveSupported() -> Bool {
-    // Skadz 2026-11-08:
-    //   we're updating to worse_query which is at the moment a 0day
-    //   add back in and update whenever it gets patched ig
     return vrs.majorVersion >= 27
 }
 
+/// MobileGestalt read/write is now supported across iOS 26.0 – 27.4 Beta via unified legacy + splork routes.
+func mgSupported() -> Bool {
+    return vrs.majorVersion >= 26 && vrs.majorVersion <= 27
+}
+
 func isSupported() -> Bool {
-    // Skadz 2026-11-08:
-    //   we're updating to worse_query which is at the moment a 0day
-    //   add back in and update whenever it gets patched ig
-    return true
-    
-//    if (vrs.majorVersion == 26 && vrs.minorVersion < 7) || raveSupported() {
-//        return true
-//    }
-//    return false
+    return vrs.majorVersion >= 26 && vrs.majorVersion <= 27
 }
 
 /// Returns `true` if the current iOS version/build patches `worse_query` (26.7.3+, 27.3 beta 2+ / final, 27.4+, or 28+).
@@ -104,6 +98,9 @@ func isPad() -> Bool {
 }
 
 func isRunningInLiveContainer() -> Bool {
+    if GXEntitlementsReader.isRunningInLiveContainer() {
+        return true
+    }
     if let lcHome = ProcessInfo.processInfo.environment["LC_HOME_PATH"], !lcHome.isEmpty {
         return true
     }

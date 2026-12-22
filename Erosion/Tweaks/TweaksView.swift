@@ -13,7 +13,9 @@ struct TweaksView: View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink("自定义锁屏壁纸", destination: PosterBoardView())
+                    NavigationLink(Bi("自定义锁屏壁纸（含视频转壁纸）", "Lock Screen Wallpapers & Video Maker"), destination: PosterBoardView())
+                    NavigationLink(Bi("应用启动图定制", "App Launch Images"), destination: LaunchImagesView())
+                    NavigationLink(Bi("应用通知铃声替换", "App Notification Sounds"), destination: AppSoundReplacerView())
                     NavigationLink("拨号键盘美化", destination: KeypadView())
                 } header: {
                     HeaderLabel("外观与桌面定制", symbol: "paintbrush")
@@ -31,9 +33,10 @@ struct TweaksView: View {
                 }
                 
                 Section {
-                    if raveSupported() || weOnADebugBuild {
+                    if mgSupported() || weOnADebugBuild {
                         NavigationLink("MobileGestalt 修改", destination: GestaltView())
                     }
+                    NavigationLink(Bi("漏洞路由与沙盒令牌 (splork / blobswap)", "Exploit Route & Sandbox Tokens"), destination: SandboxTokenView())
                     NavigationLink("系统配置与监管", destination: ConfigView())
                     NavigationLink("任意文件替换", destination: OperationsView())
                 } header: {

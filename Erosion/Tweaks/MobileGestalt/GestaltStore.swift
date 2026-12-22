@@ -334,6 +334,15 @@ enum MGKey {
     static let deviceClass = "+3Uf0Pm5F8Xy7Onyvko0vA" // DeviceClass
     static let artwork = "oPeik/9e8lQWMszEjbPzng" // ArtworkTraits
     static let prodType = "h9jDsbgj7xIVeIQ8S3/X3Q" // ProductType
+    static let hwModelStr = "oYicEKzVTz4/CxxE05pEgQ" // HWModelStr (BoardId)
+    static let cpuArch = "5pYKlGnYYBzGvAlIU8RjEQ" // CPUArchitecture
+    static let siriMode = "a3n5T9sFtlyQ74NEp9ESxg" // SiriMode (2 = Siri AI Mode without spoofing hardware)
+    static let hardwareIdentityKeys = [
+        "h9jDsbgj7xIVeIQ8S3/X3Q",
+        "oYicEKzVTz4/CxxE05pEgQ",
+        "5pYKlGnYYBzGvAlIU8RjEQ",
+        "97JDvERpVwO+GHtthIh7hA",
+    ]
     static let modelNameOuter1 = "Z/dqyWS6OZTRy10UcmUAhw" // DeviceProductDescription
     static let modelNameOuter2 = "bbtR9jQx50Fv5Af/affNtA" // MarketingNameString
 
@@ -727,6 +736,22 @@ final class GestaltStore: ObservableObject {
                     self.restoreOrRemoveKey(MGKey.regModelNumber)
                 } else {
                     self.cacheExtra[MGKey.regModelNumber] = trimmed
+                }
+            }
+        )
+    }
+
+    func mgSiriAIModeBinding() -> Binding<Bool> {
+        return Binding<Bool>(
+            get: {
+                return (self.cacheExtra[MGKey.siriMode] as? NSNumber)?.intValue == 2
+            },
+            set: { enabled in
+                self.objectWillChange.send()
+                if enabled {
+                    self.cacheExtra[MGKey.siriMode] = NSNumber(value: 2)
+                } else {
+                    self.restoreOrRemoveKey(MGKey.siriMode)
                 }
             }
         )

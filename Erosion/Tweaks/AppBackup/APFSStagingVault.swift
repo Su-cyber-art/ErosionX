@@ -230,6 +230,7 @@ nonisolated enum APFSStagingEngine {
     ]
 
     static let protectedBundleIDs: Set<String> = [
+        "com.altion.ErosionX",
         "com.jbdotparty.Erosion",
         "com.apple.springboard",
         "com.apple.PosterBoard",
@@ -779,7 +780,7 @@ nonisolated enum APFSStagingEngine {
         sourceContainerURL: URL,
         vaultRootURL: URL
     ) async throws -> APFSStageOutcome {
-        let selfBID = Bundle.main.bundleIdentifier ?? "com.jbdotparty.Erosion"
+        let selfBID = Bundle.main.bundleIdentifier ?? "com.altion.ErosionX"
         if sourceBundleID == selfBID || protectedBundleIDs.contains(sourceBundleID) {
             throw APFSStagingError.protectedContainer(sourceBundleID)
         }
@@ -913,7 +914,7 @@ nonisolated enum APFSStagingEngine {
         targetContainerURL: URL,
         targetBundleID: String
     ) async throws -> APFSRestoreOutcome {
-        let selfBID = Bundle.main.bundleIdentifier ?? "com.jbdotparty.Erosion"
+        let selfBID = Bundle.main.bundleIdentifier ?? "com.altion.ErosionX"
         if targetBundleID == selfBID || protectedBundleIDs.contains(targetBundleID) {
             throw APFSStagingError.protectedContainer(targetBundleID)
         }

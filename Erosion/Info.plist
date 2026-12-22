@@ -11,5 +11,7 @@
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>用于将应用原尺寸启动图保存至系统相册 / Save full-resolution app launch images to Photos.</string>
 </dict>
 </plist>

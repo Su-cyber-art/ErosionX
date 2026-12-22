@@ -1,29 +1,28 @@
 <div align="center">
   <br>
-  <a href="https://github.com/Kianuni/Erosion-CN/releases/latest"><img src="./PreviewIcon.png" alt="App Icon" width="150"></a>
+  <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img src="./PreviewIcon.png" alt="App Icon" width="150"></a>
   <br>
-  <h1>Erosion-CN</h1>
-  <p>基于 <a href="https://github.com/forcequitOS/worse_query">worse_query</a> 的 iOS / iPadOS 系统配置与 MobileGestalt 研究工具箱（中英双语 · 防白苹果安全加固版）</p>
-  <p>支持 iOS / iPadOS 27.0 – 27.2 / 27.3 beta 1（完整支持）以及 iOS / iPadOS 26.x（部分支持）。</p>
-  <p><strong>简体中文</strong> · <a href="./README_EN.md">English Documentation</a> · <a href="https://github.com/Kianuni/AppleFlow">AppleFlow 配套分流与排雷台</a> · <a href="https://github.com/Kianuni/AppleLens">AppleLens 观测与排障台</a> · <a href="https://lokeyink.com/">Lokey 纯离线零联网输入法</a></p>
+  <h1>ErosionX</h1>
+  <p>融合 <a href="https://github.com/Kianuni/Erosion-CN">Erosion-CN</a> 防白苹果加固基座与 <a href="https://github.com/huami1314/GestaltX">GestaltX v1.2.4</a> 全量新特性的 iOS / iPadOS 系统配置与 MobileGestalt 工具箱（中英双语）</p>
+  <p>完整支持 <strong>iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta</strong>（内置 <code>splork</code> + <code>worse_query</code> + <code>blobswap</code> 统一沙盒路由与 LiveContainer 证书保护）。</p>
   <p>
-    <a href="https://github.com/Kianuni/Erosion-CN/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Kianuni/Erosion-CN?style=flat-square&color=CF7D46&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
-    <a href="https://github.com/Kianuni/Erosion-CN/releases"><img alt="IPA Downloads" src="https://img.shields.io/github/downloads/Kianuni/Erosion-CN/total?style=flat-square&color=10B981&label=IPA%20%E4%B8%8B%E8%BD%BD%E9%87%8F"></a>
-    <a href="https://github.com/Kianuni/Erosion-CN/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Kianuni/Erosion-CN?style=flat-square&color=F59E0B&label=Stars"></a>
-    <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json"><img alt="Official AltSource" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E6%BA%90-SideStore%20%2F%20AltStore-0EA5E9?style=flat-square"></a>
-    <a href="https://github.com/bebound/AltGallery"><img alt="AltGallery" src="https://img.shields.io/badge/AltGallery-%E5%B7%B2%E6%94%B6%E5%BD%95-7C3AED?style=flat-square"></a>
-    <a href="https://github.com/jailbreakdotparty/Erosion"><img alt="Upstream Repo" src="https://img.shields.io/badge/%E4%B8%8A%E6%B8%B8%E4%BB%93%E5%BA%93-jailbreakdotparty%2FErosion-3868DB?style=flat-square"></a>
+    <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Su-cyber-art/ErosionX?style=flat-square&color=CF7D46&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
+    <a href="https://github.com/Su-cyber-art/ErosionX/releases"><img alt="IPA Downloads" src="https://img.shields.io/github/downloads/Su-cyber-art/ErosionX/total?style=flat-square&color=10B981&label=IPA%20%E4%B8%8B%E8%BD%BD%E9%87%8F"></a>
+    <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json"><img alt="Official AltSource" src="https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E6%BA%90-SideStore%20%2F%20AltStore-0EA5E9?style=flat-square"></a>
     <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square"></a>
-  </p>
-  <p>
-    <a href="https://trendshift.io/repositories/347713" target="_blank"><img src="https://trendshift.io/api/badge/trendshift/repositories/347713/weekly?language=Swift" alt="Kianuni/Erosion-CN | #2 Swift Repository Of The Week" width="250" height="55"></a>&nbsp;&nbsp;<a href="https://trendshift.io/repositories/347713" target="_blank"><img src="https://trendshift.io/api/badge/trendshift/repositories/347713/daily?language=Swift" alt="Kianuni/Erosion-CN | #2 Swift Repository Of The Day" width="250" height="55"></a>&nbsp;&nbsp;<a href="https://trendshift.io/repositories/347713" target="_blank"><img src="https://trendshift.io/api/badge/trendshift/repositories/347713/daily" alt="Kianuni/Erosion-CN | #18 Repository Of The Day" width="250" height="55"></a>
   </p>
 </div>
 
 ---
 
-> [!WARNING]
-> **系统版本重要提醒（2026-12-16 更新）**：苹果已自 **`iOS / iPadOS 27.3 beta 2`（Build `24C5049d`）** 起直至 **`iOS / iPadOS 27.3 正式版`（Build `24C69`）** 彻底封堵 `worse_query` 沙盒漏洞——升级后将无法读写 `MobileGestalt`，已生效的修改会被系统重置，且国行（`CH/A`）在 `27.3 正式版` 已切换为本土千问 AI 策略。**当前最高仅支持至 `27.3 beta 1`**，强烈建议停留在 **`iOS 27.2.1`**（功能最完整）并关闭系统自动更新。
+> [!TIP]
+> **ErosionX v1.0.0 重磅合并升级（2026-12-23）**：
+> - **突破系统封堵，全版本读写支持 `iOS / iPadOS 26.0 – 27.4 Beta`**：智能合入 GestaltX `v1.2.4` (`c0869e0`) 的 **`splork` (`hotd0g` fork) 书签逃逸 + 单组竞态路由**（含 iOS 27.3.1 容器 UUID 切换自愈与 iOS 26.x 多标志位回退），在 `iOS 27.3 正式版` / `27.3.1` / `27.4 Beta` 以及 `iOS 26.x` 上均可完整读写 `MobileGestalt` 与应用容器！
+> - **`LiveContainer` 活动证书防毁保护 + 崩溃自愈**：自动识别并拒绝覆盖 LiveContainer 宿主活动证书容器（iOS 27.3+ 支持自动选用额外的空 App Group；iOS 27.2 及以下安全走 `Library/Caches` 无损备份置换）。
+> - **`Sandbox Token (blobswap)` 跨包沙盒令牌**：支持一键签发并复制跨 Bundle ID 读写沙盒令牌，或从剪贴板导入外部 `blobswap` 令牌并在启动时自动重放。
+> - **免改机型 `SiriMode=2` & 一键恢复硬件身份（修复 Face ID）**：支持不伪装硬件开启 Siri AI 模式；若此前因伪装机型导致 Face ID / 听写失效，可一键单独还原真实 `ProductType` / 主板 / CPU 同时保留 AI 与地区解锁。
+> - **视频转 30fps 动态锁屏壁纸 (`VideoCAML`) + 应用启动图定制 + 应用通知铃声替换**：免电脑将相册视频直转动态锁屏壁纸；预览/导出/替换任意应用启动画面；免电脑配对直接扫描 `.app` 安装包内置铃声文件名并自动转码替换自定义通知音效！
+> - **独立 Bundle ID (`com.altion.ErosionX`)**：可与原版 Erosion / GestaltX 共存安装，互不覆盖。
 
 ## 项目简介
 
@@ -73,20 +72,20 @@
 在 iPhone / iPad 浏览器中点击下方按钮即可一键添加官方软件源（每次新 Release 发布自动同步，内含 `App Group` 权限声明与 `SHA-256` 校验）：
 
 <p>
-  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json&r=sidestore"><img alt="Add to SideStore" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-SideStore-7C3AED?style=for-the-badge"></a>
-  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json&r=altstore"><img alt="Add to AltStore" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-AltStore-0284C7?style=for-the-badge"></a>
-  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json&r=feather"><img alt="Add to Feather" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-Feather-EC4899?style=for-the-badge"></a>
-  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json"><img alt="More Clients" src="https://img.shields.io/badge/%E6%9B%B4%E5%A4%9A%E7%AD%BE%E5%90%8D%E5%B7%A5%E5%85%B7-LiveContainer%20%2F%20%E5%A4%8D%E5%88%B6-475569?style=for-the-badge"></a>
+  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json&r=sidestore"><img alt="Add to SideStore" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-SideStore-7C3AED?style=for-the-badge"></a>
+  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json&r=altstore"><img alt="Add to AltStore" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-AltStore-0284C7?style=for-the-badge"></a>
+  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json&r=feather"><img alt="Add to Feather" src="https://img.shields.io/badge/%E4%B8%80%E9%94%AE%E6%B7%BB%E5%8A%A0%E8%87%B3-Feather-EC4899?style=for-the-badge"></a>
+  <a href="https://altdirect.app/?url=https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json"><img alt="More Clients" src="https://img.shields.io/badge/%E6%9B%B4%E5%A4%9A%E7%AD%BE%E5%90%8D%E5%B7%A5%E5%85%B7-LiveContainer%20%2F%20%E5%A4%8D%E5%88%B6-475569?style=for-the-badge"></a>
 </p>
 
 手动添加官方源地址（兼容 SideStore / AltStore / Feather / LiveContainer / ESign）：
 ```text
-https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
+https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json
 ```
 
 ### 方式二：手动下载 IPA 签名安装
 
-1. 前往 [Releases 页面](https://github.com/Kianuni/Erosion-CN/releases/latest) 下载最新的 `Erosion_v1.0.3_Bilingual.ipa`。
+1. 前往 [Releases 页面](https://github.com/Su-cyber-art/ErosionX/releases/latest) 下载最新的 `ErosionX_v1.0.0_Bilingual.ipa`。
 2. 使用上述签名工具安装至设备；首次运行可在「主页」日志确认已成功识别 `App Group`。
 3. 详细使用说明与原厂状态恢复教程请查阅：
    - 📘 [USAGE_GUIDE.md（安装与使用指南）](./USAGE_GUIDE.md)
@@ -198,8 +197,8 @@ https://raw.githubusercontent.com/Kianuni/Erosion-CN/main/apps.json
 在安装有 Xcode 26 / 27 的 macOS 环境中克隆本仓库并执行构建脚本即可生成未签名 `.ipa`（已自动内嵌标准 entitlements）：
 
 ```bash
-git clone https://github.com/Kianuni/Erosion-CN.git
-cd Erosion-CN
+git clone https://github.com/Su-cyber-art/ErosionX.git
+cd ErosionX
 chmod +x ipabuild.sh
 ./ipabuild.sh
 ```

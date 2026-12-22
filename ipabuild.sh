@@ -1,85 +1,109 @@
 #!/bin/bash
 
-set -e
+set -euo pipefail
 
 cd "$(dirname "$0")"
 
-APPLICATION_NAME=Erosion
-APP_VERSION=$(grep -m1 'MARKETING_VERSION =' "$APPLICATION_NAME.xcodeproj/project.pbxproj" | sed -E 's/.*= *([^;]+);/\1/' | tr -d '[:space:]')
-IPA_NAME="${APPLICATION_NAME}_v${APP_VERSION}_Bilingual.ipa"
+PROJECT_NAME=Erosion
+BRAND_NAME=ErosionX
+APP_VERSION=$(grep -m1 'MARKETING_VERSION =' "$PROJECT_NAME.xcodeproj/project.pbxproj" | sed -E 's/.*= *([^;]+);/\1/' | tr -d '[:space:]')
+IPA_NAME="${BRAND_NAME}_v${APP_VERSION}_Bilingual.ipa"
 
-echo "[*] $APPLICATION_NAME v$APP_VERSION Build Script"
+echo "[*] $BRAND_NAME v$APP_VERSION Build Script"
 
 rm -rf build
-
-if ls *.ipa 1> /dev/null 2>&1; then
-    rm -rf *.ipa
-fi
+rm -f "${BRAND_NAME}"_*.ipa Erosion_*.ipa
 
 WORKING_LOCATION="$(pwd)"
-
-if [ ! -d "build" ]; then
-    mkdir build
-fi
-
+mkdir -p build
 cd build
 
 echo "[*] Building..."
 if [[ $* == *--debug* ]]; then
-xcodebuild -project "$WORKING_LOCATION/$APPLICATION_NAME.xcodeproj" \
-    -scheme "$APPLICATION_NAME" \
-    -configuration Debug \
-    -derivedDataPath "$WORKING_LOCATION/build/DerivedDataApp" \
-    -destination 'generic/platform=iOS' \
-    clean build \
-    CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO"
+    xcodebuild -project "$WORKING_LOCATION/$PROJECT_NAME.xcodeproj" \
+        -scheme "$PROJECT_NAME" \
+        -configuration Debug \
+        -derivedDataPath "$WORKING_LOCATION/build/DerivedDataApp" \
+        -destination 'generic/platform=iOS' \
+        clean build \
+        CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO"
 
-DD_APP_PATH="$WORKING_LOCATION/build/DerivedDataApp/Build/Products/Debug-iphoneos/$APPLICATION_NAME.app"
-TARGET_APP="$WORKING_LOCATION/build/$APPLICATION_NAME.app"
-cp -r "$DD_APP_PATH" "$TARGET_APP"
+    DD_APP_PATH="$WORKING_LOCATION/build/DerivedDataApp/Build/Products/Debug-iphoneos/$PROJECT_NAME.app"
 else
-xcodebuild -project "$WORKING_LOCATION/$APPLICATION_NAME.xcodeproj" \
-    -scheme "$APPLICATION_NAME" \
-    -configuration Release \
-    -derivedDataPath "$WORKING_LOCATION/build/DerivedDataApp" \
-    -destination 'generic/platform=iOS' \
-    build \
-    CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO" ASSETCATALOG_COMPILER_OPTIMIZATION=space DEPLOYMENT_POSTPROCESSING=YES STRIP_SWIFT_SYMBOLS=YES SEPARATE_STRIP=YES STRIP_STYLE=all
+    xcodebuild -project "$WORKING_LOCATION/$PROJECT_NAME.xcodeproj" \
+        -scheme "$PROJECT_NAME" \
+        -configuration Release \
+        -derivedDataPath "$WORKING_LOCATION/build/DerivedDataApp" \
+        -destination 'generic/platform=iOS' \
+        build \
+        CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGN_ENTITLEMENTS="" CODE_SIGNING_ALLOWED="NO" \
+        ASSETCATALOG_COMPILER_OPTIMIZATION=space DEPLOYMENT_POSTPROCESSING=YES STRIP_SWIFT_SYMBOLS=YES SEPARATE_STRIP=YES STRIP_STYLE=all
 
-DD_APP_PATH="$WORKING_LOCATION/build/DerivedDataApp/Build/Products/Release-iphoneos/$APPLICATION_NAME.app"
-TARGET_APP="$WORKING_LOCATION/build/$APPLICATION_NAME.app"
-cp -r "$DD_APP_PATH" "$TARGET_APP"
+    DD_APP_PATH="$WORKING_LOCATION/build/DerivedDataApp/Build/Products/Release-iphoneos/$PROJECT_NAME.app"
 fi
 
-echo "[*] Stripping signature..."
-codesign --remove "$TARGET_APP"
-if [ -e "$TARGET_APP/_CodeSignature" ]; then
-    rm -rf "$TARGET_APP/_CodeSignature"
-fi
-if [ -e "$TARGET_APP/embedded.mobileprovision" ]; then
-    rm -rf "$TARGET_APP/embedded.mobileprovision"
-fi
+TARGET_APP="$WORKING_LOCATION/build/$PROJECT_NAME.app"
+cp -R "$DD_APP_PATH" "$TARGET_APP"
 
-echo "[*] Adding entitlements..."
-if command -v ldid >/dev/null 2>&1; then
-    ldid -S"$WORKING_LOCATION/Erosion/Erosion.entitlements" "$TARGET_APP"
-else
-    codesign --force --sign - --entitlements "$WORKING_LOCATION/Erosion/Erosion.entitlements" --generate-entitlement-der --timestamp=none "$TARGET_APP"
-fi
+echo "[*] Stripping temporary signatures..."
+codesign --remove "$TARGET_APP" 2>/dev/null || true
+rm -rf "$TARGET_APP/_CodeSignature" "$TARGET_APP/embedded.mobileprovision"
 
-echo "[*] Packaging..."
+echo "[*] Ad-hoc signing nested binaries & embedding App Group entitlements..."
+while IFS= read -r -d '' item; do
+    codesign --force --sign - --timestamp=none "$item"
+done < <(find "$TARGET_APP" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0)
+
+codesign --force --sign - \
+    --entitlements "$WORKING_LOCATION/Erosion/Erosion.entitlements" \
+    --generate-entitlement-der \
+    --timestamp=none \
+    "$TARGET_APP"
+
+echo "[*] Verifying bundle identity, embedded entitlements & VideoCAML template..."
+python3 - "$TARGET_APP" <<'VERIFY_BUNDLE'
+import os, plistlib, subprocess, sys
+
+app = sys.argv[1]
+subprocess.run(["codesign", "--verify", "--strict", app], check=True)
+
+with open(os.path.join(app, "Info.plist"), "rb") as f:
+    info = plistlib.load(f)
+bid = info.get("CFBundleIdentifier")
+display = info.get("CFBundleDisplayName")
+assert bid == "com.altion.ErosionX", f"Unexpected CFBundleIdentifier: {bid}"
+assert display == "ErosionX", f"Unexpected CFBundleDisplayName: {display}"
+
+ent_raw = subprocess.run(
+    ["codesign", "-d", "--entitlements", "-", "--xml", app],
+    capture_output=True,
+    check=True,
+).stdout
+ent = plistlib.loads(ent_raw)
+groups = ent.get("com.apple.security.application-groups", [])
+assert "group.com.altion.ErosionX" in groups, f"Missing expected App Group: {groups}"
+assert not ent.get("com.apple.developer.team-identifier"), "Ad-hoc IPA must not embed a developer Team ID"
+
+meta = subprocess.run(["codesign", "-dvv", app], capture_output=True, text=True, check=True).stderr
+assert "Signature=adhoc" in meta and "TeamIdentifier=not set" in meta, f"Unexpected signature metadata: {meta}"
+
+caml_dir = os.path.join(app, "VideoCAML.bundle", "versions", "1", "contents")
+assert os.path.isdir(caml_dir), f"Missing VideoCAML.bundle directory structure at {caml_dir}"
+print(f"[OK] Verified {display} ({bid}) v{info.get('CFBundleShortVersionString')} (Build {info.get('CFBundleVersion')}), AppGroups={groups}")
+VERIFY_BUNDLE
+
+echo "[*] Packaging IPA..."
 mkdir Payload
-cp -r $APPLICATION_NAME.app Payload/$APPLICATION_NAME.app
-zip -9vr $APPLICATION_NAME.ipa Payload
-
-echo "[*] All done, cleaning up..."
+cp -R "$TARGET_APP" "Payload/$PROJECT_NAME.app"
+zip -9qry "$BRAND_NAME.ipa" Payload
 rm -rf Payload
 
-cd ..
+cd "$WORKING_LOCATION"
 if [[ $* == *--debug* ]]; then
-mv "$WORKING_LOCATION/build/$APPLICATION_NAME.ipa" "./${APPLICATION_NAME}_v${APP_VERSION}_Bilingual.debug.ipa"
+    OUT_IPA="${BRAND_NAME}_v${APP_VERSION}_Bilingual.debug.ipa"
 else
-mv "$WORKING_LOCATION/build/$APPLICATION_NAME.ipa" "./$IPA_NAME"
+    OUT_IPA="$IPA_NAME"
 fi
+mv "$WORKING_LOCATION/build/$BRAND_NAME.ipa" "./$OUT_IPA"
 rm -rf "$WORKING_LOCATION/build/"
-echo "[*] Output IPA: $(pwd)/$IPA_NAME"
+echo "[*] Output IPA: $(pwd)/$OUT_IPA"

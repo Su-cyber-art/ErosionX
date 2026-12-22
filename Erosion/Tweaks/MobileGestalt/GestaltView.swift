@@ -279,6 +279,19 @@ struct GestaltView: View {
                                 store.mgPullKeys([MGKey.intBuild, MGKey.intInstall])
                             }
                         }
+
+                        PlainToggle(
+                            Bi("Siri AI 模式（免伪装机型）", "Siri AI Mode (No Hardware Spoof)"),
+                            subtitle: Bi("写入 SiriMode=2，不篡改硬件身份防 Face ID 失效", "Sets SiriMode=2 without spoofing hardware (keeps Face ID intact)"),
+                            infoType: .info,
+                            infoTitle: Bi("Siri AI 模式说明", "Siri AI Mode"),
+                            infoMessage: Bi(
+                                "通过将 SiriMode 设为 2 请求新版 Siri AI 界面，无需伪装 ProductType / 主板 / CPU 硬件标识符，避免旧机型伪装机型后导致面容 ID (Face ID) 与键盘听写失效。实验性标记，端侧模型可用性仍取决于硬件与地区。",
+                                "Sets SiriMode to 2 without spoofing ProductType/board/CPU so Face ID and dictation stay working on older devices. Experimental; resource downloads and availability depend on hardware and region."
+                            ),
+                            minVrs: 26.0,
+                            isOn: store.mgSiriAIModeBinding()
+                        )
                     }
                     if raveSupported() || mgOverrideGates {
                         let advNativeOn = isAdvAppleIntellHD()
@@ -345,6 +358,18 @@ struct GestaltView: View {
                                     .frame(width: 24, height: 22)
                             }
                             .buttonStyle(.plain)
+                        }
+
+                        if (!ogMachineName.isEmpty && mgProductType != ogMachineName) || ((store.cacheExtra[MGKey.prodType] as? String) != nil && (store.cacheExtra[MGKey.prodType] as? String) != machineName()) {
+                            Button {
+                                promptHardwareIdentityRestore()
+                            } label: {
+                                Label(
+                                    Bi("仅恢复本机硬件身份（修复 Face ID / 听写）", "Restore Hardware Identity Only (Fix Face ID)"),
+                                    systemImage: "faceid"
+                                )
+                                .foregroundStyle(.orange)
+                            }
                         }
                     }
                 } header: {
@@ -670,6 +695,13 @@ struct GestaltView: View {
                             promptFactoryRestore()
                         } label: {
                             Label("还原原始备份", systemImage: "xmark")
+                        }
+                        .disabled(!hasWriteAccess && !weOnADebugBuild)
+
+                        Button {
+                            promptHardwareIdentityRestore()
+                        } label: {
+                            Label(Bi("仅恢复硬件身份（修复 Face ID）", "Restore Hardware Identity (Fix Face ID)"), systemImage: "faceid")
                         }
                         .disabled(!hasWriteAccess && !weOnADebugBuild)
                         
@@ -1347,6 +1379,36 @@ struct GestaltView: View {
             actionLabel: L("确认恢复原厂"),
             action: {
                 mgRevert()
+            }
+        )
+    }
+
+    private func promptHardwareIdentityRestore() {
+        Alertinator.shared.alert(
+            title: Bi("确认仅恢复硬件身份？", "Restore Hardware Identity?"),
+            body: Bi(
+                "将仅从已验证的原厂备份中还原机型标识符 (ProductType)、主板型号 (HWModelStr)、CPU 架构与对应监管型号，同时完整保留当前已开启的 Apple 智能与地区解锁设置。\n\n适用于曾使用机型伪装导致面容 ID (Face ID) 或键盘听写失效的设备。",
+                "Restores only ProductType, board model, CPU, and matching regulatory model number from the verified factory backup while keeping your AI and region settings. Restart afterward and test Face ID and dictation."
+            ),
+            actionLabel: Bi("恢复硬件身份", "Restore Hardware Identity"),
+            action: {
+                switch mgExecuteHardwareIdentityRestore() {
+                case .success(let msg):
+                    mgProductType = machineName()
+                    mgBaselineDict = (store.mgCurrentDict.copy() as? NSDictionary) ?? [:]
+                    Haptic.shared.play(.soft)
+                    Alertinator.shared.alert(
+                        title: Bi("硬件身份已恢复", "Hardware Identity Restored"),
+                        body: msg,
+                        actionLabel: L("立即注销"),
+                        action: { mgr.shouldRespring = true }
+                    )
+                case .failure(let err):
+                    Alertinator.shared.alert(
+                        title: Bi("恢复硬件身份失败", "Hardware Restore Failed"),
+                        body: err.localizedDescription
+                    )
+                }
             }
         )
     }

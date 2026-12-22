@@ -23,6 +23,17 @@ struct SettingsView: View {
                         Text("English").tag("en")
                     }
                     Toggle("应用修改后自动注销", isOn: $autoRespring)
+                    NavigationLink {
+                        SandboxTokenView()
+                    } label: {
+                        HStack {
+                            Text(Bi("漏洞路由与沙盒令牌", "Exploit Route & Tokens"))
+                            Spacer()
+                            Text(wq.effectiveRouteSummary())
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                     PlainToggle(
                         Bi("极速容器扫描", "Fast Container Indexing"),
                         subtitle: Bi("快速加载应用列表与名称", "Accelerates app list and name lookup"),
@@ -47,7 +58,10 @@ struct SettingsView: View {
                 } header: {
                     HeaderLabel("关于", symbol: "info.circle")
                 } footer: {
-                    Text(Bi("基于 [jailbreak.party](https://jailbreak.party) 上游构建 · Kianuni 维护版", "Based on [jailbreak.party](https://jailbreak.party) upstream · Maintained by Kianuni"))
+                    Text(Bi(
+                        "ErosionX · 融合 Erosion-CN 安全加固与 GestaltX v1.2.4 全量新特性（支持 iOS 26.0 – 27.4 Beta）",
+                        "ErosionX · Combining Erosion-CN bootloop safeguards with GestaltX v1.2.4 capabilities (iOS 26.0 – 27.4 Beta)"
+                    ))
                 }
 
                 Section {
@@ -66,7 +80,11 @@ struct SettingsView: View {
                     LinkCreditCell(image: Image("skadz108"), name: "Skadz", description: "漏洞集成、后端核心功能与项目维护", url: "https://github.com/skadz108")
                     LinkCreditCell(image: Image("rooootdev"), name: "rooootdev", description: "多项后端组件支持", url: "https://github.com/rooootdev")
                     LinkCreditCell(image: Image("neonmodder123"), name: "neonmodder123", description: "WebView 免越狱注销方案作者", url: "https://github.com/neonmodder123")
-                    LinkCreditCell(name: "huamidev — GestaltX", description: "本机系统库动态缓存偏移解析、变更对比预览、写后校验与重签 App Group 探测等优秀设计参考", url: "https://github.com/huamidev/GestaltX")
+                    LinkCreditCell(name: "Kianuni — Erosion-CN", description: Bi("防白苹果原位写入、动态偏移解析、双金库备份、去广告与跨容器诊断基座", "Bootloop-safe in-place MobileGestalt engine, dual-vault backup & cross-container toolbox"), url: "https://github.com/Kianuni/Erosion-CN")
+                    LinkCreditCell(name: "huamidev — GestaltX", description: Bi("Splork 路由、LiveContainer 保护、沙盒令牌、视频壁纸、启动图与音频库", "Splork route, LiveContainer protection, Sandbox Token, video wallpapers, launch images & audio"), url: "https://github.com/huami1314/GestaltX")
+                    LinkCreditCell(name: "lostfnm & huami1314 — hotd0g / Splork", description: Bi("iOS 26.0 – 27.4 Beta 沙盒书签解析逃逸与单组竞态路由", "iOS 26.0 – 27.4 Beta VoiceShortcuts bookmark sandbox route"), url: "https://github.com/huami1314/splork")
+                    LinkCreditCell(name: "YangJiiii & rooootdev — blobswap", description: Bi("跨 Bundle ID 沙盒扩展令牌签发与传递机制", "Cross-bundle sandbox extension token helper"), url: "https://github.com/YangJiiii/blobswap")
+                    LinkCreditCell(name: "leminlimez — Pocket Poster", description: Bi("VideoCAML 动态锁屏视频壁纸帧包转换方案 (GPLv3)", "VideoCAML dynamic video wallpaper generator (GPLv3)"), url: "https://github.com/leminlimez/Pocket-Poster")
                     LinkCreditCell(name: "kolbicz — WQFiles", description: "LaunchServices CSStore2 (bdsl) 容器快速映射与跨容器只读遥测架构设计参考", url: "https://github.com/kolbicz/WQFiles")
                     LinkCreditCell(name: "KirbySD", description: "MobileGestalt CacheData 布尔槽位偏移研究思路分享", url: "https://www.v2ex.com/t/1246550")
                     LinkCreditCell(name: "PoomSmart — MGKeys", description: "MobileGestalt 混淆键值映射表维护与整理", url: "https://github.com/PoomSmart/MGKeys")

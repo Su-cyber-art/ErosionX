@@ -12,6 +12,13 @@
 #import "Exploits/worse_query.h"
 #import "Exploits/pathleak.h"
 #import "Exploits/CSStoreResolver.h"
+#import "Exploits/GXProbeShim.h"
+#import "Exploits/GXCacheDirectory.h"
+#import "Exploits/GXEntitlementsReader.h"
+#import "Exploits/GXHotd0gAccess.h"
+#import "Exploits/GXMGTokenAccess.h"
+#import "Exploits/GXSystemGroupAccess.h"
+#import "Exploits/GXSandboxToken.h"
 #import "Tweaks/MobileGestalt/MGImageReader.h"
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>

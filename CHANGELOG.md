@@ -1,7 +1,27 @@
-# Erosion-CN 改进详情与版本历史 / Changelog & Technical Improvements
+# ErosionX 改进详情与版本历史 / Changelog & Technical Improvements
 
 > **[简体中文](#简体中文) · [English](#english)**  
-> 各版本安装包与发布说明另见 [Releases](https://github.com/Kianuni/Erosion-CN/releases)。
+> 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
+
+## ErosionX v1.0.0 (Build 1) — 2026-12-23
+
+将 **[huami1314 / GestaltX v1.2.4 (`c0869e0`)](https://github.com/huami1314/GestaltX)** 特有的底层路由更新与个性化模块智能合入 **[Kianuni / Erosion-CN v1.0.11](https://github.com/Kianuni/Erosion-CN)**，并使用独立 Bundle ID `com.altion.ErosionX` 发布：
+
+1. **合入 `splork` (`hotd0g` fork) 沙盒逃逸与统一 `MobileGestalt` 令牌路由 (`Auto` / `splork` / `worse_query`)**：
+   - 完整解锁 **`iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta`** 全版本 `MobileGestalt` 与跨容器读写能力（包含 iOS 27.3.1 `containermanagerd` 容器 UUID 切换自愈与 iOS 26.x `0x81 / 0x09 / 0x08` 标志位自动回退）；
+   - 重构 `worse_query` 底层临时链接逻辑为无损备份置换，不再清空共享 `App Group` 原有的 `Library/Caches` 数据。
+2. **合入 `LiveContainer` 宿主证书保护与崩溃自愈恢复**：
+   - 自动识别并拒绝将 LiveContainer 的活动证书容器用于 iOS 27.3+ 根目录竞态置换（允许使用额外的空/骨架 App Group；iOS 27.2 及以下安全使用仅触碰 `Library/Caches` 的 legacy 路线），并在启动时自动恢复异常中断的容器备份。
+3. **合入 `Sandbox Token (blobswap)` 跨包沙盒令牌管理 (`SandboxTokenView`)**：
+   - 支持一键通过当前漏洞路由签发并复制跨 Bundle ID 读写沙盒令牌（含应用容器、AppGroup、Media、Library 与 MobileGestalt 缓存目录），以及从剪贴板导入外部 `blobswap` 令牌并在应用启动时自动消费生效。
+4. **合入免改机型 `SiriMode=2` 开关与「仅恢复硬件身份（修复 Face ID / 听写）」**：
+   - 支持不伪装 `ProductType` 直接设置 `SiriMode = 2` 请求新版 Siri AI 界面；
+   - 支持从已验证原厂备份中单独还原 `ProductType`、`HWModelStr`（主板）、`CPU` 与对应监管型号，同时完整保留 AI 与地区解锁配置，一键修复伪装机型导致的面容 ID 与听写失效。
+5. **合入相册视频转 30fps 动态锁屏壁纸 (`VideoWallpaperMakerView` / `VideoCAML`)**：
+   - 在「自定义锁屏壁纸」内置纯端侧视频转帧包引擎，支持首尾往返循环、突破 12 秒上限（最高 60 秒）、自动旋转矫正及一键写入 `PosterBoard` 或刷新系统壁纸合集索引。
+6. **合入应用启动图定制 (`LaunchImagesView`) 与应用通知铃声替换 (`AppSoundReplacerView`)**：
+   - 支持预览应用 `SplashBoard` 启动画面、以原始像素尺寸保存至系统相册、用相册自定义图片替换及 `.bak` SHA-256 校验一键还原（兼容识别既有 GestaltX 备份标记）；
+   - 支持试听与替换应用通知铃声、免电脑/免 VPN 直接在端侧扫描应用 `.app` 安装包内置铃声文件名、自动按目标格式重采样转码（`<30s`）创建 `Library/Sounds` 同名覆盖并随时一键还原。
 
 ---
 
