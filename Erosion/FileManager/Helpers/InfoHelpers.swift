@@ -70,6 +70,21 @@ func getBIDFromXattr(_ url: URL) -> String? {
         }
     }
 
+    var idBuf = [CChar](repeating: 0, count: 1024)
+    let idLen = getxattr(url.path, "com.apple.containermanager.identity", &idBuf, 1023, 0, XATTR_NOFOLLOW)
+    if idLen >= 0 {
+        let raw = String(cString: idBuf)
+        if let line = raw.split(separator: "\n").map(String.init).last(where: { $0.contains("identifier:") || !$0.trimmingCharacters(in: .whitespaces).isEmpty }) {
+            let parsed = line.replacingOccurrences(of: "identifier: ", with: "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !parsed.isEmpty {
+                xattrBIDCacheLock.lock()
+                xattrBIDCache[normKey] = parsed
+                xattrBIDCacheLock.unlock()
+                return parsed
+            }
+        }
+    }
+
     // Fallback to container metadata plist (useful for iOS 27.2 / AppGroup containers)
     for metaName in [".com.apple.mobile_container_manager.metadata.plist", "com.apple.mobile_container_manager.metadata.plist"] {
         let metaURL = url.appendingPathComponent(metaName)

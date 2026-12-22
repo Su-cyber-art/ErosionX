@@ -89,6 +89,10 @@ assert "Signature=adhoc" in meta and "TeamIdentifier=not set" in meta, f"Unexpec
 
 caml_dir = os.path.join(app, "VideoCAML.bundle", "versions", "1", "contents")
 assert os.path.isdir(caml_dir), f"Missing VideoCAML.bundle directory structure at {caml_dir}"
+facet_zh = os.path.join(app, "FacetStrings.bundle", "zh-Hans.lproj", "Localizable.strings")
+assert os.path.isfile(facet_zh), f"Missing FacetStrings.bundle zh-Hans strings at {facet_zh}"
+silent_m4a = os.path.join(app, "AirBeepStartSilence.m4a")
+assert os.path.isfile(silent_m4a), f"Missing AirBeepStartSilence.m4a at {silent_m4a}"
 print(f"[OK] Verified {display} ({bid}) v{info.get('CFBundleShortVersionString')} (Build {info.get('CFBundleVersion')}), AppGroups={groups}")
 VERIFY_BUNDLE
 

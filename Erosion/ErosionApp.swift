@@ -19,6 +19,13 @@ var sema = DispatchSemaphore(value: 0)
 struct ErosionApp: App {
     @StateObject private var mgr = ErosionManager.shared
     @StateObject private var langMgr = LocalizationManager.shared
+    @StateObject private var facetAppModel = AppModel()
+    @StateObject private var facetSpringBoard = SpringBoardModel()
+    @StateObject private var facetStatusBar = StatusBarModel()
+    @StateObject private var facetTones = ToneModel()
+    @StateObject private var facetIconTheme = IconThemeModel()
+    @StateObject private var facetBadges = BadgeModel()
+    @StateObject private var facetHomeOrganizer = HomeOrganizerModel()
     @State private var currentTab = 0
     @State private var didBootstrapLogs = false
     
@@ -32,6 +39,7 @@ struct ErosionApp: App {
             UserDefaults.standard.set(true, forKey: "mgAtomicDefaultMigrated")
         }
         GXSandboxToken.consumeSavedTokens()
+        Hotd0g.consumeSavedTokens()
         
         setvbuf(stdout, nil, _IONBF, 0)
         dup2(pipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO)
@@ -70,7 +78,21 @@ struct ErosionApp: App {
             .id(langMgr.refreshID)
             .environment(\.locale, langMgr.effectiveLocale)
             .environmentObject(mgr)
+            .environmentObject(facetAppModel)
+            .environmentObject(facetSpringBoard)
+            .environmentObject(facetStatusBar)
+            .environmentObject(facetTones)
+            .environmentObject(facetIconTheme)
+            .environmentObject(facetBadges)
+            .environmentObject(facetHomeOrganizer)
+            .onReceive(NotificationCenter.default.publisher(for: .facetTriggerRespring)) { _ in
+                _ = RespringBridge.consumePending()
+                mgr.shouldRespring = true
+            }
             .onAppear {
+                if RespringBridge.consumePending() {
+                    mgr.shouldRespring = true
+                }
                 guard !didBootstrapLogs else { return }
                 didBootstrapLogs = true
                 pipe.fileHandleForReading.readabilityHandler = { fh in

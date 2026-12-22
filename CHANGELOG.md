@@ -3,6 +3,32 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.1.0 (Build 3) — 2026-12-23
+
+全量智能合入 **[huami1314 / Facet v0.2.6 (`9880db5`)](https://github.com/huami1314/Facet)** 全部 12 大 `/private/var/mobile/Library` 用户态定制模块、统一备份还原中心与快捷指令动作，以及 **[jailbreakdotparty / Erosion (`53da3fd`)](https://github.com/jailbreakdotparty/Erosion)** `v1.0` 之后的最新更新（保持单主应用 Target `com.altion.ErosionX`，不捆绑额外扩展 Target 以节省个人证书 App ID 配额）：
+
+1. **合入高频系统破限模块（免改 `MobileGestalt`）**：
+   - **隔空投送（AirDrop）永久「对所有人开放」(`AirDropTool`)**：写入 `com.apple.sharingd.plist` (`OverrideTimeLimitEveryoneMode = true`) 并触发 Darwin 通知当场秒生效，免注销/免重启解除 10 分钟限制（国行与外版通用）；
+   - **通话录音提示音静音 (`CallToneTool`)**：原地替换 `CallServices/Greetings/default` 通话录音开始/结束披露音为静音音频，支持 `UF_IMMUTABLE` 文件锁与一键原样还原；
+   - **Apple Watch 跨版本双向配对 (`WatchPairingTool`)**：调整 `com.apple.NanoRegistry.plist` 配对兼容版本上下限与停更芯片列表，支持低系统配新表或高系统配老表。
+2. **合入状态栏深度定制、加强版 Liquid Glass、原生相机隐藏功能与 80+ 项系统隐藏开关**：
+   - **状态栏深度定制 (`StatusBarTool`)**：自动分流兼容 iOS 26 `statusBarOverrides` 结构体与 iOS 27+ `StatusBarOverrides.archive` 归档，支持自定义双卡主/副卡运营商文字、网络标识（`5G / 5GA / 5G+ / 4G / LTE / 卫星`）、信号/Wi-Fi 格数、时钟文字、电量百分比及隐藏 VPN / 定位 / 方向锁 / 闹钟 / 静音铃铛 / 专注 / 蓝牙图标，支持预设保存与 JSON 导入导出 (`SettingsTransfer`)；
+   - **加强版液态玻璃定制 (`LiquidGlassTool`)**：实时动态预览、去除透明玻璃黑影、Dock / 文件夹 / 小组件分区独立去亮边、高光折射微调、强制老旧或禁用液态玻璃的 App 开启液态玻璃；
+   - **原生相机隐藏专业开关 (`SpringBoardTool` · Camera)**：开启实时直方图、长焦放大画中画（Zoom PIP）、常驻快门速度/白平衡/光圈/对焦距离指示器、前后双摄同时录像、倒计时单拍、夜间星芒抑制、C2PA 认证及 iOS 27 `Personal Photographer` 模式；
+   - **跨 11 域 `cfprefsd` 安全偏好引擎 (`PlistStore` + `SBCatalog`)**：读写前后通过 `_CFPreferencesFlushCachesForIdentifier` 双向同步刷写 `cfprefsd` 内存缓存、强制 `bplist00` 二进制校验并逐键保存快照备份（还原绝不覆盖无关系统设置），同时融合原版 `Erosion` 最新全局偏好开关（操作按钮映射相机控制键、强制应用横屏、禁止自动变暗、显示隐藏系统应用、截图保留按键水滴特效、系统时间显示秒数 `HH:mm:ss`、外接显示器高刷 VRR、Safari 无限标签与 iOS 27 网页自动深色、全局 Metal 性能 HUD 等）。
+3. **合入钱包卡面、锁屏密码按键主题、CarPlay 壁纸与桌面图标/角标套件**：
+   - **Apple 钱包卡面美化 (`WalletCardTool`)**：扫描卡片、交互式缩放拖动裁剪（`1536×969`）、50+ 内置卡面画廊、文字叠加与批量换卡面；
+   - **真锁屏密码按键主题 (`LockScreenTool`)**：导入 `.passthm` / `.zip` 0–9 密码按键主题包，支持缓存校验、事务级写入读回与一键还原；
+   - **CarPlay 车载壁纸替换 (`CarPlayWallpaperTool`)**：预览并原地替换车载深色/浅色 `.cpbitmap` 壁纸；
+   - **自定义桌面应用图标 (`IconThemeTool`)、AI 桌面图标整理 (`HomeOrganizerTool`) 与应用红点角标 (`BadgeTool` + `AppIntents`)**：支持免跳横幅换图标并隐藏原应用、桌面布局快照与 AI 分类整理、自定义红点文字/数字或通过系统「快捷指令」一键清空全机红点角标；
+   - **统一备份中心 (`BackupsView`)**：集中管理与一键还原上述所有 `/var/mobile/Library` 原地备份。
+4. **合入原版 `Erosion` 文件浏览器新入口与 `iOS 27.2+` 容器 `xattr` 兼容**：
+   - `FMRootView` 新增 `/var/mobile/Library`、`/var/mobile/Media` 与 `/var/mobile/Containers` 一键直达入口；
+   - `InfoHelpers` 新增 `iOS 27.2+` `com.apple.containermanager.identity` 多行扩展属性解析兼容；
+   - `Hotd0g` 底层自动继承 `ErosionX` 已导入的 `GXSandboxToken (blobswap)` 令牌并在容器路径自动回退 `worse_query`。
+
+---
+
 ## ErosionX v1.0.1 (Build 2) — 2026-12-23
 
 1. **修复「漏洞路由与沙盒令牌」切换分段选择器时「当前激活策略」滞后一步（对应不上）的 UI 状态同步 Bug**：

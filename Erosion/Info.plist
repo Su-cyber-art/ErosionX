@@ -11,7 +11,35 @@
 	</array>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于选择自定义应用图标、钱包卡面、启动图、视频壁纸或 CarPlay 壁纸 / Choose photos or videos for custom icons, Wallet cards, launch images, or wallpapers.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>用于将应用原尺寸启动图保存至系统相册 / Save full-resolution app launch images to Photos.</string>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.altion.ErosionX.passthm</string>
+			<key>UTTypeDescription</key>
+			<string>Passcode Theme Archive</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.pkware.zip-archive</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>passthm</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

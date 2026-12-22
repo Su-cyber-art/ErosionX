@@ -143,6 +143,40 @@ nonisolated public func Bi(_ zh: String, _ en: String) -> String {
     LocalizationManager.isEnglish ? en : zh
 }
 
+private final class FacetStringsBundleState: @unchecked Sendable {
+    nonisolated static let shared = FacetStringsBundleState()
+    private let lock = NSLock()
+    private var bundles: [String: Bundle] = [:]
+
+    nonisolated private init() {
+        guard let rootPath = Bundle.main.path(forResource: "FacetStrings", ofType: "bundle"),
+              let rootBundle = Bundle(path: rootPath) else {
+            return
+        }
+        for code in ["en", "zh-Hans", "zh-Hant"] {
+            if let lproj = rootBundle.path(forResource: code, ofType: "lproj"),
+               let sub = Bundle(path: lproj) {
+                bundles[code] = sub
+            }
+        }
+    }
+
+    nonisolated func translate(_ key: String) -> String {
+        guard !key.isEmpty else { return key }
+        let code = LocalizationManager.effectiveLanguageCode
+        lock.lock()
+        let bundle = bundles[code] ?? bundles["en"]
+        lock.unlock()
+        guard let bundle else { return key }
+        return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+}
+
+@inline(__always)
+nonisolated public func FL(_ key: String) -> String {
+    FacetStringsBundleState.shared.translate(key)
+}
+
 public extension String {
     nonisolated var loc: String {
         LocalizationManager.localizedKey(self)

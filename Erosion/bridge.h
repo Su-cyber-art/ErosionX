@@ -19,6 +19,9 @@
 #import "Exploits/GXMGTokenAccess.h"
 #import "Exploits/GXSystemGroupAccess.h"
 #import "Exploits/GXSandboxToken.h"
+#import "Facet/Access/StatusBar.h"
+#import "Facet/Access/Hotd0gShim.h"
+#import "Facet/Access/CCBitmapWriter.h"
 #import "Tweaks/MobileGestalt/MGImageReader.h"
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>

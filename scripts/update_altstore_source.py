@@ -18,14 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT / "apps.json"
 
 LOCALIZED_DESC = (
-    "ErosionX 是面向 iOS / iPadOS 26.0 – 27.4 Beta 的全功能中英双语系统配置与 MobileGestalt 工具箱（融合 Erosion-CN 防白苹果加固基座与 GestaltX v1.2.4 全量新特性）。\n\n"
-    "• 双引擎沙盒路由（splork + worse_query + blobswap 沙盒令牌），全面支持 iOS 26.0 – 27.3.1 / 27.4 Beta，自动保护 LiveContainer 活动证书容器\n"
-    "• 原位覆盖写入（pwrite + F_FULLFSYNC）、无损 CoreFoundation 类型直通、动态解析 libMobileGestalt.dylib 槽位 + 双金库 SHA-256 备份一键恢复原厂\n"
-    "• 免改机型 SiriMode=2 与仅恢复硬件身份（一键修复机型伪装后 Face ID / 听写失效）\n"
+    "ErosionX 是面向 iOS / iPadOS 26.0 – 27.4 Beta 的四合一全功能中英双语系统配置、个性化与 MobileGestalt 超级工具箱（融合 Erosion-CN 防白苹果加固基座 + GestaltX v1.2.4 + Facet v0.2.6 + 原版 Erosion 最新特性）。\n\n"
+    "• 双引擎沙盒路由（splork + worse_query + blobswap 沙盒令牌），全面支持 iOS 26.0 – 27.3.1 / 27.4 Beta 与 TrollStore，自动保护 LiveContainer 活动证书容器\n"
+    "• 全量合入 Facet 12 大核心模块：钱包卡面美化（50+ 画廊/裁剪）、状态栏深度定制（双卡运营商/5GA/卫星标/隐藏 VPN 等图标，兼容 iOS 27 Archive）、液态玻璃精细调节、通话录音提示音静音、隔空投送永久所有人开放、Apple Watch 跨版本双向配对、锁屏密码按键主题（.passthm）、CarPlay 壁纸、自定义桌面图标、AI 桌面整理、红点角标清空与快捷指令、原生相机隐藏专业开关（实时直方图/长焦 PIP/双摄录像）及 80+ 项 cfprefsd 安全双向刷写系统隐藏偏好\n"
     "• 内置相册视频转 30fps 动态锁屏壁纸（VideoCAML）、应用启动图定制、应用通知铃声替换（免配对扫描 .app 内置铃声文件名与自动转码）\n"
-    "• 支持国行 Apple 智能与海外 eSIM / FaceTime 音频解锁、APFS 零空间换签暂存舱、开屏广告缓存锁死、缓存清理与电池/崩溃诊断\n\n"
-    "⚠️ 签名要求：安装时请保留 App Group 权限（SideStore / AltStore / Feather 默认支持）。\n\n"
-    "Bilingual (EN/ZH) bootloop-hardened MobileGestalt & cross-container toolkit for iOS/iPadOS 26.0 – 27.4 Beta, combining Erosion-CN safeguards with GestaltX v1.2.4 splork route, LiveContainer protection, blobswap tokens, video wallpapers, launch images, and notification sound replacer."
+    "• 防白苹果 MobileGestalt 原位写入（pwrite + F_FULLFSYNC）、免改机型 SiriMode=2、仅恢复硬件身份修复 Face ID、国行 Apple 智能与海外 eSIM 解锁、APFS 零空间换签暂存舱与开屏广告缓存锁死\n\n"
+    "All-in-one bilingual (ZH/EN) customization & MobileGestalt super-toolkit for iOS/iPadOS 26.0 – 27.4 Beta, combining Erosion-CN safeguards, GestaltX v1.2.4, Facet v0.2.6 (Wallet cards, Status Bar, Liquid Glass, Call Tone silence, AirDrop permanent Everyone, Watch pairing, Passcode themes, CarPlay wallpapers, Custom Icons, AI Home Organizer, Badges, Pro Camera & 80+ system switches), and upstream Erosion updates."
 )
 
 

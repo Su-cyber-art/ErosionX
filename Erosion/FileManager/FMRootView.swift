@@ -15,6 +15,9 @@ enum FSPaths {
 }
 
 enum FSURL {
+    static let containersRoot = URL(fileURLWithPath: "/var/mobile/Containers")
+    static let library = URL(fileURLWithPath: "/var/mobile/Library")
+    static let media = URL(fileURLWithPath: "/var/mobile/Media")
     static let appContainers = URL(fileURLWithPath: FSPaths.appContainers)
     static var sysGroup = URL(fileURLWithPath: "/var/containers/Shared/SystemGroup")
     static var configProfiles = FSURL.sysGroup.appendingPathComponent("systemgroup.com.apple.configurationprofiles/Library/ConfigurationProfiles")
@@ -96,6 +99,14 @@ struct FMRootView: View {
                     }
                 }
                 
+                Section {
+                    NavigationLink(Bi("用户库目录 (/var/mobile/Library)", "Mobile Library (/var/mobile/Library)"), destination: FileBrowserView(path: FSURL.library, shouldGrant: true))
+                    NavigationLink(Bi("媒体与相册目录 (/var/mobile/Media)", "Mobile Media (/var/mobile/Media)"), destination: FileBrowserView(path: FSURL.media, shouldGrant: true))
+                    NavigationLink(Bi("容器总根目录 (/var/mobile/Containers)", "Containers Root (/var/mobile/Containers)"), destination: FileBrowserView(path: FSURL.containersRoot, shouldGrant: true))
+                } header: {
+                    HeaderLabel(Bi("用户主目录 (splork / blobswap)", "Mobile Roots (splork / blobswap)"), symbol: "folder.badge.gearshape")
+                }
+
                 Section {
                     NavigationLink("应用数据容器 (Data)", destination: FileBrowserView(path: FSURL.appContainers, isContainer: true))
                     NavigationLink("插件数据容器 (Plugin)", destination: FileBrowserView(path: FSURL.appPlugins, isContainer: true))

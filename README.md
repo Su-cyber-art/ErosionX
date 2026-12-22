@@ -3,8 +3,8 @@
   <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img src="./PreviewIcon.png" alt="App Icon" width="150"></a>
   <br>
   <h1>ErosionX</h1>
-  <p>融合 <a href="https://github.com/Kianuni/Erosion-CN">Erosion-CN</a> 防白苹果加固基座与 <a href="https://github.com/huami1314/GestaltX">GestaltX v1.2.4</a> 全量新特性的 iOS / iPadOS 系统配置与 MobileGestalt 工具箱（中英双语）</p>
-  <p>完整支持 <strong>iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta</strong>（内置 <code>splork</code> + <code>worse_query</code> + <code>blobswap</code> 统一沙盒路由与 LiveContainer 证书保护）。</p>
+  <p>四合一融合 <a href="https://github.com/Kianuni/Erosion-CN">Erosion-CN</a> 防白苹果加固基座、<a href="https://github.com/huami1314/GestaltX">GestaltX v1.2.4</a>、<a href="https://github.com/huami1314/Facet">Facet v0.2.6</a> 与 <a href="https://github.com/jailbreakdotparty/Erosion">原版 Erosion</a> 最新特性的 iOS / iPadOS 全能工具箱（中英双语）</p>
+  <p>完整支持 <strong>iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta</strong> 与 <strong>TrollStore</strong>（内置 <code>splork</code> + <code>worse_query</code> + <code>blobswap</code> 统一沙盒路由与 LiveContainer 证书保护）。</p>
   <p>
     <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Su-cyber-art/ErosionX?style=flat-square&color=CF7D46&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>
     <a href="https://github.com/Su-cyber-art/ErosionX/releases"><img alt="IPA Downloads" src="https://img.shields.io/github/downloads/Su-cyber-art/ErosionX/total?style=flat-square&color=10B981&label=IPA%20%E4%B8%8B%E8%BD%BD%E9%87%8F"></a>
@@ -16,13 +16,13 @@
 ---
 
 > [!TIP]
-> **ErosionX v1.0.0 重磅合并升级（2026-12-23）**：
-> - **突破系统封堵，全版本读写支持 `iOS / iPadOS 26.0 – 27.4 Beta`**：智能合入 GestaltX `v1.2.4` (`c0869e0`) 的 **`splork` (`hotd0g` fork) 书签逃逸 + 单组竞态路由**（含 iOS 27.3.1 容器 UUID 切换自愈与 iOS 26.x 多标志位回退），在 `iOS 27.3 正式版` / `27.3.1` / `27.4 Beta` 以及 `iOS 26.x` 上均可完整读写 `MobileGestalt` 与应用容器！
-> - **`LiveContainer` 活动证书防毁保护 + 崩溃自愈**：自动识别并拒绝覆盖 LiveContainer 宿主活动证书容器（iOS 27.3+ 支持自动选用额外的空 App Group；iOS 27.2 及以下安全走 `Library/Caches` 无损备份置换）。
-> - **`Sandbox Token (blobswap)` 跨包沙盒令牌**：支持一键签发并复制跨 Bundle ID 读写沙盒令牌，或从剪贴板导入外部 `blobswap` 令牌并在启动时自动重放。
-> - **免改机型 `SiriMode=2` & 一键恢复硬件身份（修复 Face ID）**：支持不伪装硬件开启 Siri AI 模式；若此前因伪装机型导致 Face ID / 听写失效，可一键单独还原真实 `ProductType` / 主板 / CPU 同时保留 AI 与地区解锁。
-> - **视频转 30fps 动态锁屏壁纸 (`VideoCAML`) + 应用启动图定制 + 应用通知铃声替换**：免电脑将相册视频直转动态锁屏壁纸；预览/导出/替换任意应用启动画面；免电脑配对直接扫描 `.app` 安装包内置铃声文件名并自动转码替换自定义通知音效！
-> - **独立 Bundle ID (`com.altion.ErosionX`)**：可与原版 Erosion / GestaltX 共存安装，互不覆盖。
+> **ErosionX v1.1.0 四合一全量升级（2026-12-23）**：
+> - **全量合入 [huami1314 / Facet v0.2.6](https://github.com/huami1314/Facet) 全部 12 大 `/var/mobile/Library` 模块 + 统一备份中心 + 快捷指令**：
+>   - **高频破限**：**隔空投送（AirDrop）「对所有人开放」永久生效**（免注销当场秒生效，国行/外版通用）、**通话录音提示音静音**（含文件锁与原样还原）、**Apple Watch 跨版本双向配对解锁**（低系统配新表 / 高系统复活老表）；
+>   - **状态栏、液态玻璃、原生相机与 80+ 项系统隐藏开关**：**状态栏深度定制**（主/副卡运营商文字、`5G / 5GA / 5G+ / LTE / 卫星` 标、信号/电量/时钟文字、**隐藏 VPN / 定位 / 闹钟 / 静音铃铛等状态栏图标**，自动兼容 iOS 26 与 iOS 27+ `StatusBarOverrides.archive`）；**Liquid Glass 精细定制**（实时动态预览、去透明玻璃黑影、Dock/文件夹/小组件独立去亮边、强制老 App 开启液态玻璃）；**原生相机隐藏专业开关**（实时直方图、长焦画中画 Zoom PIP、快门速度/白平衡/光圈常驻、前后双摄同时录像、iOS 27 `Personal Photographer` 等）；以及基于 `_CFPreferencesFlushCachesForIdentifier` **双向刷写 `cfprefsd` + 逐键快照还原**的 80+ 项跨 11 域系统隐藏偏好（时间显示秒数 `HH:mm:ss`、外接显示器高刷 VRR、Safari 无限标签与 iOS 27 网页自动深色、Metal FPS HUD、操作按钮映射相机控制键、屏蔽低电量/无 SIM 卡弹窗等）；
+>   - **桌面、卡包、锁屏密码与车载美化**：**Apple 钱包（Wallet）卡面美化**（50+ 内置画廊、双指缩放裁剪、批量换卡面）、**真锁屏密码按键主题**（支持 `.passthm` / `.zip` 导入预览）、**CarPlay 车载深浅色壁纸替换**、**自定义桌面应用图标**、**AI 桌面图标整理与布局快照**、**应用红点角标自定义与一键清空**（支持系统「快捷指令」动作联动）；
+> - **合入 [jailbreakdotparty / Erosion](https://github.com/jailbreakdotparty/Erosion) 最新未发版更新（`fa6fa1c..53da3fd`）**：文件浏览器新增 `/var/mobile/Library`、`/var/mobile/Media` 与 `/var/mobile/Containers` 一键直达入口，补齐 `iOS 27.2+` `com.apple.containermanager.identity` 容器扩展属性解析，并将原版新增全局开关纳入 `cfprefsd` 安全写入引擎；
+> - **保留 `v1.0.x` 全部 GestaltX + Erosion-CN 核心能力**：`splork` (`iOS 26.0 – 27.4 Beta`) + `LiveContainer` 宿主证书保护 + `blobswap` 沙盒令牌、免改机型 `SiriMode=2` 与仅恢复硬件身份（修复 Face ID）、视频转 30fps 动态锁屏壁纸 (`VideoCAML`)、应用启动图定制、应用通知铃声替换，以及单主包 `com.altion.ErosionX`（**零额外 Widget 扩展 Target，不额外消耗个人 Apple ID 7 天侧载 App ID 名额**）。
 
 ## 项目简介
 
