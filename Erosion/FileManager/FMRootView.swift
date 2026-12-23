@@ -35,7 +35,9 @@ private struct GoToPathTarget: Identifiable, Hashable {
 }
 
 struct FMRootView: View {
+    @EnvironmentObject private var mgr: ErosionManager
     @StateObject private var navStore = FMNavigationStore.shared
+    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
     @State private var showGoToPath = false
     @State private var goToTarget: GoToPathTarget?
 
@@ -170,10 +172,33 @@ struct FMRootView: View {
                 } header: {
                     HeaderLabel("系统容器", symbol: "gear")
                 }
+
+                Section {
+                    Button {
+                        mgr.showConsole = true
+                    } label: {
+                        let currentRoute = GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto
+                        HStack(spacing: 10) {
+                            Image(systemName: "apple.terminal")
+                                .foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(Bi("运行终端与沙盒状态", "Console & Sandbox Status"))
+                                    .foregroundStyle(.primary)
+                                Text("\(wq.effectiveRouteSummary(for: currentRoute)) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.up")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                    }
+                }
             }
-            .navigationTitle("文件浏览")
+            .navigationTitle(Bi("文件", "Files"))
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         showGoToPath = true
                     } label: {
@@ -181,6 +206,16 @@ struct FMRootView: View {
                             LocalizationManager.isEnglish ? "Go to Path..." : "路径直达…",
                             systemImage: "arrow.forward.circle"
                         )
+                    }
+                    Button {
+                        mgr.showConsole = true
+                    } label: {
+                        Label(Bi("运行终端", "Console"), systemImage: "apple.terminal")
+                    }
+                    Button {
+                        mgr.showSettings = true
+                    } label: {
+                        Label(Bi("设置", "Settings"), systemImage: "gearshape")
                     }
                 }
             }

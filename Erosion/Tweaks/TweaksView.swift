@@ -51,7 +51,6 @@ nonisolated enum TweakItemID: String, CaseIterable, Identifiable, Hashable {
     case crashDiagnostics
     case appGroupHub
     case voiceMemosAI
-    case facetSessionLog
 
     var id: String { rawValue }
 }
@@ -465,16 +464,6 @@ enum TweakCatalog {
                 subtitle: Bi("跨容器无损提取语音备忘录原文件并核验本地 Apple 智能模型落盘状态", "Export lossless Voice Memos & verify on-device AI model assets"),
                 keywords: "voice memos ai model 语音备忘录 录音 模型 体检"
             ),
-            TweakItemSpec(
-                id: .facetSessionLog,
-                category: .diagnostics,
-                symbol: "terminal.fill",
-                tint: .secondary,
-                title: Bi("美化与偏好操作日志", "Customization Session Log"),
-                shortTitle: Bi("操作会话日志", "Session Log"),
-                subtitle: Bi("查看并导出状态栏、卡面、图标与 cfprefsd 偏好写入的详细执行流水", "Inspect & share timestamped logs for Library/Preferences tweaks"),
-                keywords: "log hotd0g cfprefsd 会话 日志 诊断"
-            ),
         ]
     }
 }
@@ -555,8 +544,6 @@ struct TweakDestinationView: View {
             AppGroupHubView()
         case .voiceMemosAI:
             VoiceMemosAIView()
-        case .facetSessionLog:
-            FacetSessionLogView()
         }
     }
 }
@@ -609,10 +596,23 @@ struct NativeTweakSettingsRow: View {
 // MARK: - Main Hub View
 
 struct TweaksView: View {
+    @EnvironmentObject private var mgr: ErosionManager
     @ObservedObject private var langMgr = LocalizationManager.shared
+    @ObservedObject private var stagingVault = APFSStagingVault.shared
+    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
     @AppStorage("ErosionX.tweaks.layoutMode.v1") private var useListMode = false
     @AppStorage("ErosionX.tweaks.pinned.v1") private var pinnedRaw = "mobileGestalt,statusBar,liquidGlass,airdrop"
     @State private var searchText = ""
+
+    private var hasForcedPatchedWorseQuery: Bool {
+        isWorseQueryPatchedOS() && (GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto) == .worseQuery
+    }
+
+    private var needsLiveContainerWarning: Bool {
+        isRunningInLiveContainer()
+            && !GXMGTokenAccess.hasSafeAppGroupForCurrentOS()
+            && GXSandboxToken.activeTokenPaths().isEmpty
+    }
 
     private var pinnedIDs: [TweakItemID] {
         pinnedRaw
@@ -667,14 +667,14 @@ struct TweaksView: View {
                     nativeBentoHub
                 }
             }
-            .navigationTitle(Bi("功能修改", "Toolbox"))
+            .navigationTitle("ErosionX")
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),
                 prompt: Bi("搜索 30+ 项功能（如 状态栏、eSIM、卡面、静音）", "Search 30+ tools (Status Bar, eSIM, Wallet…)")
             )
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     Menu {
                         Picker(Bi("页面布局", "Layout"), selection: $useListMode) {
                             Label(Bi("分区卡片工作台", "Category Cards"), systemImage: "square.grid.2x2")
@@ -682,8 +682,13 @@ struct TweaksView: View {
                             Label(Bi("系统设置分组列表", "Grouped List"), systemImage: "list.bullet.indent")
                                 .tag(true)
                         }
+                        Divider()
+                        Button {
+                            mgr.shouldRespring = true
+                        } label: {
+                            Label(Bi("注销设备 (Respring)", "Respring Device"), systemImage: "arrow.clockwise")
+                        }
                         if pinnedRaw != "mobileGestalt,statusBar,liquidGlass,airdrop" {
-                            Divider()
                             Button {
                                 pinnedRaw = "mobileGestalt,statusBar,liquidGlass,airdrop"
                                 Haptic.shared.play(.soft)
@@ -693,6 +698,18 @@ struct TweaksView: View {
                         }
                     } label: {
                         Image(systemName: useListMode ? "list.bullet.indent" : "square.grid.2x2")
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        mgr.showConsole = true
+                    } label: {
+                        Label(Bi("运行终端", "Console"), systemImage: "apple.terminal")
+                    }
+                    Button {
+                        mgr.showSettings = true
+                    } label: {
+                        Label(Bi("设置", "Settings"), systemImage: "gearshape")
                     }
                 }
             }
@@ -711,9 +728,99 @@ struct TweaksView: View {
 
     // MARK: 1. Apple Shortcuts / Reminders Style Bento Hub
 
+    @ViewBuilder
+    private var activeStatusBanners: some View {
+        if stagingVault.activeStagedItemsCount > 0 {
+            NavigationLink(value: TweakItemID.appDataBackup) {
+                HStack(spacing: 12) {
+                    Image(systemName: "externaldrive.badge.exclamationmark")
+                        .font(.title3)
+                        .foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Bi(
+                            "暂存舱有 \(stagingVault.activeStagedItemsCount) 份待还原存档",
+                            "\(stagingVault.activeStagedItemsCount) Snapshot(s) Awaiting Restore"
+                        ))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        Text(Bi("完成还原前请勿卸载本应用，点击前往还原", "Do not uninstall before restoring · Tap to open"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(13)
+                .background(
+                    Color(.secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+            }
+            .buttonStyle(.plain)
+        }
+
+        if hasForcedPatchedWorseQuery {
+            NavigationLink(value: TweakItemID.sandboxTokens) {
+                HStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Bi("当前强制选择了 worse_query (iOS 27.3+ 已修补)", "worse_query Forced on iOS 27.3+"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(Bi("点击切换回 Auto 或 splork 路由以恢复完整读写", "Tap to switch back to Auto or splork route"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(13)
+                .background(
+                    Color(.secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+            }
+            .buttonStyle(.plain)
+        } else if needsLiveContainerWarning {
+            NavigationLink(value: TweakItemID.sandboxTokens) {
+                HStack(spacing: 12) {
+                    Image(systemName: "shippingbox.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(Bi("LiveContainer 宿主证书受保护", "LiveContainer Host Protected"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(Bi("请配置额外空 App Group 或点击导入 blobswap 沙盒令牌", "Add an unused App Group or tap to import a blobswap token"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding(13)
+                .background(
+                    Color(.secondarySystemGroupedBackground),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private var nativeBentoHub: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 20) {
+                activeStatusBanners
+
                 if !pinnedItems.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {

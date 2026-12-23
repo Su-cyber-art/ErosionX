@@ -55,6 +55,27 @@ struct SettingsView: View {
                 } header: {
                     HeaderLabel("应用设置", symbol: "gearshape")
                 }
+
+                Section {
+                    Button {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            ErosionManager.shared.shouldRespring = true
+                        }
+                    } label: {
+                        Label(Bi("注销设备 (Respring)", "Respring Device"), systemImage: "arrow.clockwise")
+                    }
+
+                    Button(role: .destructive) {
+                        promptGlobalFactoryRestore()
+                    } label: {
+                        Label("一键恢复原机出厂参数", systemImage: "arrow.counterclockwise.circle.fill")
+                    }
+                } header: {
+                    HeaderLabel(Bi("设备操作与原厂恢复", "Device Actions & Factory Restore"), symbol: "wrench.and.screwdriver")
+                } footer: {
+                    Text(Bi("恢复出厂参数将还原已验证的 MobileGestalt 原厂备份，并一并清除锁屏文字、铭牌与电话拨号盘修改。", "Restores verified factory MobileGestalt backup and clears Lock Screen text, asset tag, and Phone keypad themes."))
+                }
                 
                 Section {
                     AppInfoCell(build: build)
@@ -113,5 +134,52 @@ struct SettingsView: View {
         }
         .id(langMgr.refreshID)
         .environment(\.locale, langMgr.effectiveLocale)
+    }
+
+    private func promptGlobalFactoryRestore() {
+        Alertinator.shared.alert(
+            title: "确认一键恢复原机出厂参数？",
+            body: MGMsg.globalFactoryRestoreConfirm,
+            actionLabel: "确认恢复出厂参数",
+            action: {
+                switch mgExecuteFactoryRestore(alsoResetConfigAndKeypad: true) {
+                case .restoredSuccessfully(let details):
+                    Haptic.shared.play(.soft)
+                    Alertinator.shared.alert(
+                        title: "已恢复原机出厂参数！",
+                        body: details,
+                        actionLabel: "立即注销",
+                        action: {
+                            dismiss()
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                                ErosionManager.shared.shouldRespring = true
+                            }
+                        }
+                    )
+                case .blockedNeedsCleanRebuild(let title, let reason):
+                    Alertinator.shared.alert(
+                        title: title,
+                        body: reason,
+                        actionLabel: "重建系统纯净原厂缓存",
+                        action: {
+                            switch mgExecuteCleanCacheRebuild(alsoResetConfigAndKeypad: true) {
+                            case .success:
+                                Alertinator.shared.alert(
+                                    title: "已准备原厂缓存重建！",
+                                    body: MGMsg.mgResetComp,
+                                    showCancel: false,
+                                    actionLabel: "退出并手动重启",
+                                    action: { exitinator() }
+                                )
+                            case .failure(let err):
+                                Alertinator.shared.alert(title: "重建缓存失败！", body: err.localizedDescription)
+                            }
+                        }
+                    )
+                case .failed(let reason):
+                    Alertinator.shared.alert(title: "恢复原机出厂参数失败！", body: reason)
+                }
+            }
+        )
     }
 }

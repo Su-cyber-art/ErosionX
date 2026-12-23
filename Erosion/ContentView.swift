@@ -108,7 +108,7 @@ struct ContentView: View {
                     Button {
                         promptGlobalFactoryRestore()
                     } label: {
-                        Label("一键恢复原机出厂参数", systemImage: "arrow.counterclockwise.shield.fill")
+                        Label("一键恢复原机出厂参数", systemImage: "arrow.counterclockwise.circle.fill")
                     }
                 } header: {
                     HeaderLabel("快捷操作", symbol: "gearshape")

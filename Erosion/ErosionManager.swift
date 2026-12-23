@@ -13,7 +13,7 @@ var build: String {
 }
 
 enum Errors {
-    static var checkLogs: String { L("请前往主页查看运行日志以获取详细错误信息。") }
+    static var checkLogs: String { Bi("可点击右上角 >_ 运行终端按钮查看详细错误日志。", "Tap the top-right >_ Console button to inspect detailed error logs.") }
 }
 
 enum AppURL {
@@ -32,6 +32,8 @@ final class ErosionManager: ObservableObject {
     static let shared = ErosionManager()
     @Published var logOutput = ""
     @Published var shouldRespring = false
+    @Published var showConsole = false
+    @Published var showSettings = false
     @Published var refreshFiles = false
     
     @Published var storedFiles = [FileItem]()

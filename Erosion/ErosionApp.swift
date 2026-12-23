@@ -26,6 +26,7 @@ struct ErosionApp: App {
     @StateObject private var facetIconTheme = IconThemeModel()
     @StateObject private var facetBadges = BadgeModel()
     @StateObject private var facetHomeOrganizer = HomeOrganizerModel()
+    @AppStorage("ogMachineName") private var ogMachineName = ""
     @State private var currentTab = 0
     @State private var didBootstrapLogs = false
     
@@ -59,17 +60,20 @@ struct ErosionApp: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $currentTab) {
-                Tab("主页", systemImage: "house", value: 0) {
-                    ContentView()
-                }
-                Tab("功能修改", systemImage: "square.grid.2x2", value: 1) {
+                Tab(Bi("主页", "Home"), systemImage: "house", value: 0) {
                     TweaksView()
                 }
-                Tab("文件浏览", systemImage: "folder", value: 2) {
+                Tab(Bi("文件", "Files"), systemImage: "folder", value: 1) {
                     FMRootView()
                 }
             }
             .tabViewStyle(.sidebarAdaptable)
+            .sheet(isPresented: $mgr.showConsole) {
+                ConsoleDrawerSheet()
+            }
+            .sheet(isPresented: $mgr.showSettings) {
+                SettingsView()
+            }
             .id(langMgr.refreshID)
             .environment(\.locale, langMgr.effectiveLocale)
             .environmentObject(mgr)
@@ -87,6 +91,9 @@ struct ErosionApp: App {
             .onAppear {
                 if RespringBridge.consumePending() {
                     mgr.shouldRespring = true
+                }
+                if ogMachineName.isEmpty {
+                    ogMachineName = machineName()
                 }
                 guard !didBootstrapLogs else { return }
                 didBootstrapLogs = true
