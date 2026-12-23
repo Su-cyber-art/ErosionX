@@ -60,7 +60,7 @@ struct LockScreenTool: View {
             collection
             restoreSection
         }
-        .tint(.blue)
+        .tint(Color.accentColor)
         .disabled(busy || themeImport.isWorking)
         .navigationTitle(Text(verbatim: FL("Passcode Theme")))
         .navigationBarTitleDisplayMode(.inline)
@@ -541,7 +541,7 @@ struct LockScreenTool: View {
                 } label: {
                     HStack(spacing: 12) {
                         Image(systemName: "square.stack.fill")
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(Color.accentColor)
                             .accessibilityHidden(true)
                         Text(verbatim: item.name)
                             .foregroundStyle(.primary)

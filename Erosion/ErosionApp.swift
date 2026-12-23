@@ -61,7 +61,7 @@ struct ErosionApp: App {
         WindowGroup {
             TabView(selection: $currentTab) {
                 Tab(Bi("主页", "Home"), systemImage: "house", value: 0) {
-                    TweaksView()
+                    HomeView()
                 }
                 Tab(Bi("文件", "Files"), systemImage: "folder", value: 1) {
                     FMRootView()

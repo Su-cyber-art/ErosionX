@@ -454,7 +454,7 @@ private struct LiquidGlassLivePreview: View {
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 40, height: 40)
-                    .background(Color.blue.gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    .background(Color.accentColor.gradient, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Brand.name).font(.subheadline.weight(.semibold))
                     Text(FL("Liquid Glass refraction & rim preview"))

@@ -37,9 +37,10 @@ struct FolderRow: View {
                             .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                             .frame(width: 24, alignment: .center)
 
-                        Image(systemName: "folder")
-                            .frame(width: 20, alignment: .center)
-                            .foregroundStyle(file.hidden ? .secondary : .primary)
+                        Image(systemName: "folder.fill")
+                            .font(.system(size: 18, weight: .medium))
+                            .frame(width: 22, alignment: .center)
+                            .foregroundStyle(Color.accentColor.opacity(file.hidden ? 0.45 : 1.0))
 
                         Text(file.name)
                             .lineLimit(1)
@@ -60,9 +61,10 @@ struct FolderRow: View {
                 NavigationLink(destination: FileBrowserView(path: file.destURL, shouldGrant: shouldGrant)) {
                     HStack(spacing: isSolariumUI() ? 12 : 10) {
                         Group {
-                            Image(systemName: "folder")
-                                .frame(width: 20, alignment: .center)
-                                .foregroundStyle(file.hidden ? .secondary : .primary)
+                            Image(systemName: "folder.fill")
+                                .font(.system(size: 18, weight: .medium))
+                                .frame(width: 22, alignment: .center)
+                                .foregroundStyle(Color.accentColor.opacity(file.hidden ? 0.45 : 1.0))
                             Text(file.name)
                                 .lineLimit(1)
                                 .truncationMode(.middle)
@@ -81,9 +83,10 @@ struct FolderRow: View {
                             showInfo.toggle()
                         } label: {
                             Image(systemName: "info.circle")
+                                .font(.subheadline)
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(file.hidden ? .secondary : .primary)
+                        .foregroundStyle(.secondary)
                     }
                 }
             }

@@ -90,9 +90,9 @@ struct PendingApplyBar: View {
         if isVisible {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Color.accentColor)
                 Text(FL("Pending changes — tap Apply to write"))
-                    .font(.subheadline)
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(2)
                 Spacer(minLength: 4)
                 Button(action: action) {
@@ -103,10 +103,15 @@ struct PendingApplyBar: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .buttonBorderShape(.capsule)
+                .tint(Color.accentColor)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(Color.accentColor.opacity(0.22), lineWidth: 1)
+            )
             .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
             .padding(.horizontal, 16)
             .padding(.bottom, 8)

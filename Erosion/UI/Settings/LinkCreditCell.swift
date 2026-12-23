@@ -13,6 +13,8 @@ var creditCell: CGFloat {
 
 struct LinkCreditCell: View {
     var image: Image? = nil
+    var symbol: String = "cube.box.fill"
+    var tint: Color = Color.accentColor
     var name: String
     var description: String
     var url: String
@@ -27,23 +29,26 @@ struct LinkCreditCell: View {
             HStack(spacing: creditCell) {
                 if let image = image {
                     LinkCreditIcon(image: image)
+                } else {
+                    ToolIcon(symbol: symbol, tint: tint, size: 38)
                 }
-                VStack(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(name.loc)
-                        .fontWeight(.semibold)
+                        .font(.subheadline.weight(.semibold))
                     Text(description.loc)
                         .multilineTextAlignment(.leading)
-                        .font(.subheadline)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !url.isEmpty {
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.body.weight(.semibold))
+                    Spacer(minLength: 4)
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(.tertiary)
-                        .imageScale(.small)
                 }
             }
+            .padding(.vertical, 2)
         }
         .foregroundStyle(Color(.label))
     }

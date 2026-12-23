@@ -19,7 +19,7 @@ struct ConfirmButtonStyle: ButtonStyle {
                 .frame(maxWidth: .infinity)
                 .padding()
                 .contentShape(.capsule)
-                .glassEffect(.regular.interactive().tint(isEnabled ? .blue : Color.clear), in: .capsule)
+                .glassEffect(.regular.interactive().tint(isEnabled ? Color.accentColor : Color.clear), in: .capsule)
         } else {
             configuration.label
                 .buttonStyle(.plain)

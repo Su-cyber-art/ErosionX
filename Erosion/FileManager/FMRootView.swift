@@ -34,176 +34,378 @@ private struct GoToPathTarget: Identifiable, Hashable {
     let shouldGrant: Bool
 }
 
+enum FMPathResolver {
+    static let containerRoots: Set<String> = [
+        FMNavigationStore.canonicalPath(FSURL.appContainers.path),
+        FMNavigationStore.canonicalPath(FSURL.appPlugins.path),
+        FMNavigationStore.canonicalPath(FSURL.appGroup.path),
+        FMNavigationStore.canonicalPath(FSURL.internalDaemons.path),
+        FMNavigationStore.canonicalPath(FSURL.systemData.path),
+        FMNavigationStore.canonicalPath(FSURL.sysGroup.path)
+    ]
+
+    static func isContainerRoot(_ path: String) -> Bool {
+        containerRoots.contains(FMNavigationStore.canonicalPath(path))
+    }
+
+    fileprivate static func resolve(rawInput: String) -> Result<GoToPathTarget, String> {
+        let cleaned = rawInput
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+
+        guard cleaned.hasPrefix("/") else {
+            return .failure(Bi("请输入以 / 开头的绝对路径。", "Please enter an absolute path starting with '/'."))
+        }
+
+        let canonical = FMNavigationStore.canonicalPath(cleaned)
+        if containerRoots.contains(canonical) {
+            return .success(GoToPathTarget(
+                url: URL(fileURLWithPath: canonical),
+                isContainer: true,
+                shouldGrant: false
+            ))
+        }
+
+        var targetPath = canonical
+        var grantedByUs = false
+        let wasActive = wq.hasActiveAccess(path: targetPath)
+        if !fm.isReadableFile(atPath: targetPath) {
+            let grant = wq.grantAccess(path: targetPath, requireWrite: false)
+            if grant.0 && !wasActive {
+                grantedByUs = true
+            }
+        }
+
+        var st = stat()
+        if stat(targetPath, &st) != 0 {
+            if grantedByUs {
+                wq.releaseAccess(path: targetPath)
+            }
+            return .failure(Bi(
+                "目标路径不存在或无沙盒访问权限：\(targetPath)",
+                "Path does not exist or sandbox access was denied: \(targetPath)"
+            ))
+        }
+
+        if (st.st_mode & S_IFMT) != S_IFDIR {
+            if grantedByUs {
+                wq.releaseAccess(path: targetPath)
+                grantedByUs = false
+            }
+            targetPath = URL(fileURLWithPath: targetPath).deletingLastPathComponent().path
+            let parentWasActive = wq.hasActiveAccess(path: targetPath)
+            if !fm.isReadableFile(atPath: targetPath) {
+                let parentGrant = wq.grantAccess(path: targetPath, requireWrite: false)
+                if !parentGrant.0 && !fm.isReadableFile(atPath: targetPath) {
+                    return .failure(parentGrant.2)
+                }
+                if parentGrant.0 && !parentWasActive {
+                    grantedByUs = true
+                }
+            }
+        } else if !fm.isReadableFile(atPath: targetPath) {
+            if grantedByUs {
+                wq.releaseAccess(path: targetPath)
+            }
+            return .failure(Bi(
+                "当前沙盒无权读取该目录。",
+                "Directory cannot be read inside current sandbox."
+            ))
+        }
+
+        return .success(GoToPathTarget(
+            url: URL(fileURLWithPath: targetPath),
+            isContainer: false,
+            shouldGrant: true
+        ))
+    }
+}
+
+private enum FMRootSectionID: CaseIterable, Identifiable {
+    case quickAccess
+    case mobileRoots
+    case appContainers
+    case systemContainers
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .quickAccess:
+            return Bi("快捷访问", "Quick Access")
+        case .mobileRoots:
+            return Bi("用户主目录", "Mobile Roots")
+        case .appContainers:
+            return Bi("应用容器", "Application Containers")
+        case .systemContainers:
+            return Bi("系统容器", "System Containers")
+        }
+    }
+}
+
+private enum FMRootDestination {
+    case goToPathSheet
+    case adCacheBlocker
+    case directory(url: URL, isContainer: Bool, shouldGrant: Bool)
+}
+
+private struct FMRootEntry: Identifiable {
+    let id: String
+    let section: FMRootSectionID
+    let symbol: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+    let keywords: String
+    let destination: FMRootDestination
+
+    func matches(_ query: String) -> Bool {
+        title.localizedCaseInsensitiveContains(query)
+            || subtitle.localizedCaseInsensitiveContains(query)
+            || keywords.localizedCaseInsensitiveContains(query)
+    }
+}
+
 struct FMRootView: View {
     @EnvironmentObject private var mgr: ErosionManager
     @StateObject private var navStore = FMNavigationStore.shared
-    @AppStorage("ErosionX.access.route.v1") private var selectedRouteRaw: Int = Int(GXAccessRoute.auto.rawValue)
     @State private var showGoToPath = false
     @State private var goToTarget: GoToPathTarget?
+    @State private var searchText = ""
+
+    private var entries: [FMRootEntry] {
+        [
+            FMRootEntry(
+                id: "goto",
+                section: .quickAccess,
+                symbol: "arrow.forward.circle.fill",
+                tint: Color.accentColor,
+                title: Bi("路径直达…", "Go to Path..."),
+                subtitle: Bi("输入 /var/... 绝对路径或读取剪贴板", "Enter /var/... path or open from clipboard"),
+                keywords: "goto path jump var private",
+                destination: .goToPathSheet
+            ),
+            FMRootEntry(
+                id: "adblocker",
+                section: .quickAccess,
+                symbol: "lock.shield.fill",
+                tint: .orange,
+                title: Bi("开屏广告缓存精准锁死", "Splash Ad Cache Blocker"),
+                subtitle: Bi("定位并冻结主流应用开屏广告缓存目录", "Locate and freeze splash-ad cache directories"),
+                keywords: "ad splash cache lock block 广告",
+                destination: .adCacheBlocker
+            ),
+            FMRootEntry(
+                id: "gestalt-dir",
+                section: .quickAccess,
+                symbol: "cpu.fill",
+                tint: .indigo,
+                title: Bi("MobileGestalt 缓存目录", "MobileGestalt Cache"),
+                subtitle: MGURL.fsGestaltURL.deletingLastPathComponent().path,
+                keywords: "mobilegestalt systemgroup gestalt plist",
+                destination: .directory(url: MGURL.fsGestaltURL.deletingLastPathComponent(), isContainer: false, shouldGrant: true)
+            ),
+            FMRootEntry(
+                id: "profiles-dir",
+                section: .quickAccess,
+                symbol: "checkmark.shield.fill",
+                tint: .teal,
+                title: Bi("系统配置描述文件目录", "Configuration Profiles"),
+                subtitle: FSURL.configProfiles.path,
+                keywords: "configurationprofiles mdm profile ota",
+                destination: .directory(url: FSURL.configProfiles, isContainer: false, shouldGrant: true)
+            ),
+            FMRootEntry(
+                id: "app-docs",
+                section: .quickAccess,
+                symbol: "doc.text.fill",
+                tint: .blue,
+                title: Bi("本应用文档目录", "App Documents"),
+                subtitle: URL.documentsDirectory.path,
+                keywords: "documents erosionx local sandbox",
+                destination: .directory(url: URL.documentsDirectory, isContainer: false, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "mobile-library",
+                section: .mobileRoots,
+                symbol: "books.vertical.fill",
+                tint: .orange,
+                title: Bi("用户库目录 (Library)", "Mobile Library"),
+                subtitle: FSURL.library.path,
+                keywords: "preferences caches springboard sms powerlog",
+                destination: .directory(url: FSURL.library, isContainer: false, shouldGrant: true)
+            ),
+            FMRootEntry(
+                id: "mobile-media",
+                section: .mobileRoots,
+                symbol: "photo.on.rectangle",
+                tint: .pink,
+                title: Bi("媒体与相册目录 (Media)", "Mobile Media"),
+                subtitle: FSURL.media.path,
+                keywords: "dcim photos downloads books recordings",
+                destination: .directory(url: FSURL.media, isContainer: false, shouldGrant: true)
+            ),
+            FMRootEntry(
+                id: "mobile-containers",
+                section: .mobileRoots,
+                symbol: "externaldrive.fill",
+                tint: .cyan,
+                title: Bi("容器总根目录 (Containers)", "Containers Root"),
+                subtitle: FSURL.containersRoot.path,
+                keywords: "containers data shared bundle",
+                destination: .directory(url: FSURL.containersRoot, isContainer: false, shouldGrant: true)
+            ),
+            FMRootEntry(
+                id: "app-data",
+                section: .appContainers,
+                symbol: "apps.iphone",
+                tint: .blue,
+                title: Bi("应用数据容器 (Data)", "App Data Containers"),
+                subtitle: FSURL.appContainers.path,
+                keywords: "application bundleid sandbox app data",
+                destination: .directory(url: FSURL.appContainers, isContainer: true, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "app-plugins",
+                section: .appContainers,
+                symbol: "puzzlepiece.extension.fill",
+                tint: .purple,
+                title: Bi("插件数据容器 (Plugin)", "PluginKit Containers"),
+                subtitle: FSURL.appPlugins.path,
+                keywords: "pluginkit widget extension",
+                destination: .directory(url: FSURL.appPlugins, isContainer: true, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "app-group",
+                section: .appContainers,
+                symbol: "square.stack.3d.up.fill",
+                tint: .indigo,
+                title: Bi("共享应用组 (App Groups)", "Shared App Groups"),
+                subtitle: FSURL.appGroup.path,
+                keywords: "appgroup group shared",
+                destination: .directory(url: FSURL.appGroup, isContainer: true, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "internal-daemons",
+                section: .systemContainers,
+                symbol: "gearshape.2.fill",
+                tint: .gray,
+                title: Bi("守护进程容器 (Daemon)", "Internal Daemons"),
+                subtitle: FSURL.internalDaemons.path,
+                keywords: "internaldaemon daemon background",
+                destination: .directory(url: FSURL.internalDaemons, isContainer: true, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "system-data",
+                section: .systemContainers,
+                symbol: "internaldrive.fill",
+                tint: .teal,
+                title: Bi("系统数据容器 (System)", "System Data"),
+                subtitle: FSURL.systemData.path,
+                keywords: "system data container",
+                destination: .directory(url: FSURL.systemData, isContainer: true, shouldGrant: false)
+            ),
+            FMRootEntry(
+                id: "sys-group",
+                section: .systemContainers,
+                symbol: "lock.shield.fill",
+                tint: .mint,
+                title: Bi("系统共享组容器 (SystemGroup)", "System Shared Groups"),
+                subtitle: FSURL.sysGroup.path,
+                keywords: "systemgroup apple shared",
+                destination: .directory(url: FSURL.sysGroup, isContainer: true, shouldGrant: false)
+            )
+        ]
+    }
+
+    private var trimmedQuery: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var unquotedPathQuery: String? {
+        let stripped = trimmedQuery.trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+        return stripped.hasPrefix("/") ? stripped : nil
+    }
 
     var body: some View {
+        let query = trimmedQuery
+        let matchingRecents = query.isEmpty
+            ? navStore.recentFolders
+            : navStore.recentFolders.filter {
+                $0.title.localizedCaseInsensitiveContains(query)
+                    || $0.path.localizedCaseInsensitiveContains(query)
+            }
+        let matchingEntries = query.isEmpty
+            ? entries
+            : entries.filter { $0.matches(query) }
+
         NavigationStack {
             List {
-                Section {
-                    Button {
-                        showGoToPath = true
-                    } label: {
-                        Label(
-                            LocalizationManager.isEnglish ? "Go to Path..." : "路径直达…",
-                            systemImage: "arrow.forward.circle"
-                        )
+                if let directPath = unquotedPathQuery {
+                    Section(Bi("路径直达", "Direct Path Jump")) {
+                        Button {
+                            jumpDirectly(to: directPath)
+                        } label: {
+                            entryRowContent(
+                                symbol: "arrow.forward.circle.fill",
+                                tint: Color.accentColor,
+                                title: Bi("打开此绝对路径", "Open Absolute Path"),
+                                subtitle: directPath
+                            )
+                        }
+                        .tint(.primary)
                     }
-                    NavigationLink {
-                        AdCacheBlockerView()
-                    } label: {
-                        Label(
-                            LocalizationManager.isEnglish ? "Splash Ad Cache Blocker" : "开屏广告缓存精准锁死",
-                            systemImage: "lock.shield"
-                        )
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: MGURL.fsGestaltURL.deletingLastPathComponent(), shouldGrant: true)
-                    } label: {
-                        Label("MobileGestalt 缓存目录", systemImage: "cpu")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.configProfiles, shouldGrant: true)
-                    } label: {
-                        Label("系统配置描述文件目录", systemImage: "checkmark.shield")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: URL.documentsDirectory)
-                    } label: {
-                        Label("本应用文档目录 (Documents)", systemImage: "doc.text")
-                    }
-                } header: {
-                    HeaderLabel("快捷访问", symbol: "bolt")
                 }
 
-                if !navStore.recentFolders.isEmpty {
-                    Section {
-                        ForEach(navStore.recentFolders) { entry in
-                            NavigationLink {
-                                FileBrowserView(path: URL(fileURLWithPath: entry.path), shouldGrant: true)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Label(entry.title, systemImage: "clock.arrow.circlepath")
-                                        .lineLimit(1)
-                                    Text(entry.path)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                        .truncationMode(.middle)
-                                }
-                            }
-                        }
-                        .onDelete { offsets in
-                            navStore.remove(at: offsets)
-                        }
-                    } header: {
-                        HStack {
-                            HeaderLabel(LocalizationManager.isEnglish ? "Recent" : "最近访问", symbol: "clock")
-                            Spacer()
-                            Button(LocalizationManager.isEnglish ? "Clear" : "清空") {
-                                navStore.clear()
-                            }
-                            .font(.caption)
-                            .textCase(nil)
-                        }
-                    }
-                }
-                
-                Section {
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.library, shouldGrant: true)
-                    } label: {
-                        Label(Bi("用户库目录 (/var/mobile/Library)", "Mobile Library (/var/mobile/Library)"), systemImage: "books.vertical")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.media, shouldGrant: true)
-                    } label: {
-                        Label(Bi("媒体与相册目录 (/var/mobile/Media)", "Mobile Media (/var/mobile/Media)"), systemImage: "photo.on.rectangle")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.containersRoot, shouldGrant: true)
-                    } label: {
-                        Label(Bi("容器总根目录 (/var/mobile/Containers)", "Containers Root (/var/mobile/Containers)"), systemImage: "externaldrive")
-                    }
-                } header: {
-                    HeaderLabel(Bi("用户主目录 (splork / blobswap)", "Mobile Roots (splork / blobswap)"), symbol: "folder.badge.gearshape")
-                }
+                if query.isEmpty {
+                    entrySection(.quickAccess)
 
-                Section {
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.appContainers, isContainer: true)
-                    } label: {
-                        Label("应用数据容器 (Data)", systemImage: "app.badge")
+                    if !navStore.recentFolders.isEmpty {
+                        recentSection(navStore.recentFolders, allowClear: true)
                     }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.appPlugins, isContainer: true)
-                    } label: {
-                        Label("插件数据容器 (Plugin)", systemImage: "puzzlepiece.extension")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.appGroup, isContainer: true)
-                    } label: {
-                        Label("共享应用组 (App Groups)", systemImage: "square.stack.3d.up")
-                    }
-                } header: {
-                    HeaderLabel("应用程序", symbol: "square.grid.2x2")
-                }
-                
-                Section {
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.internalDaemons, isContainer: true)
-                    } label: {
-                        Label("守护进程容器 (Daemon)", systemImage: "gearshape.2")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.systemData, isContainer: true)
-                    } label: {
-                        Label("系统数据容器 (System)", systemImage: "internaldrive")
-                    }
-                    NavigationLink {
-                        FileBrowserView(path: FSURL.sysGroup, isContainer: true)
-                    } label: {
-                        Label("系统共享组容器 (SystemGroup)", systemImage: "lock.laptopcomputer")
-                    }
-                } header: {
-                    HeaderLabel("系统容器", symbol: "gear")
-                }
 
-                Section {
-                    Button {
-                        mgr.showConsole = true
-                    } label: {
-                        let currentRoute = GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto
-                        HStack(spacing: 10) {
-                            Image(systemName: "apple.terminal")
-                                .foregroundStyle(.secondary)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(Bi("运行终端与沙盒状态", "Console & Sandbox Status"))
-                                    .foregroundStyle(.primary)
-                                Text("\(wq.effectiveRouteSummary(for: currentRoute)) · \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                    entrySection(.mobileRoots)
+                    entrySection(.appContainers)
+                    entrySection(.systemContainers)
+                } else {
+                    if !matchingEntries.isEmpty {
+                        Section(Bi("匹配目录（\(matchingEntries.count)）", "Locations (\(matchingEntries.count))")) {
+                            ForEach(matchingEntries) { entry in
+                                entryRow(entry)
                             }
-                            Spacer()
-                            Image(systemName: "chevron.up")
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(.tertiary)
                         }
+                    }
+
+                    if !matchingRecents.isEmpty {
+                        recentSection(matchingRecents, allowClear: false)
+                    }
+
+                    if unquotedPathQuery == nil && matchingEntries.isEmpty && matchingRecents.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                            .listRowBackground(Color.clear)
                     }
                 }
             }
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(18)
             .navigationTitle(Bi("文件", "Files"))
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: Bi("搜索目录或输入 /var/... 路径直达", "Search locations or enter /var/... path")
+            )
+            .onSubmit(of: .search) {
+                if let directPath = unquotedPathQuery {
+                    jumpDirectly(to: directPath)
+                }
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
                         showGoToPath = true
                     } label: {
                         Label(
-                            LocalizationManager.isEnglish ? "Go to Path..." : "路径直达…",
+                            Bi("路径直达…", "Go to Path..."),
                             systemImage: "arrow.forward.circle"
                         )
                     }
@@ -233,6 +435,134 @@ struct FMRootView: View {
             }
         }
     }
+
+    private func entrySection(_ sectionID: FMRootSectionID) -> some View {
+        let items = entries.filter { $0.section == sectionID }
+        return Section(sectionID.title) {
+            ForEach(items) { entry in
+                entryRow(entry)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func entryRow(_ entry: FMRootEntry) -> some View {
+        switch entry.destination {
+        case .goToPathSheet:
+            Button {
+                showGoToPath = true
+            } label: {
+                HStack(spacing: 12) {
+                    entryRowContent(
+                        symbol: entry.symbol,
+                        tint: entry.tint,
+                        title: entry.title,
+                        subtitle: entry.subtitle
+                    )
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .tint(.primary)
+        case .adCacheBlocker:
+            NavigationLink {
+                AdCacheBlockerView()
+            } label: {
+                entryRowContent(
+                    symbol: entry.symbol,
+                    tint: entry.tint,
+                    title: entry.title,
+                    subtitle: entry.subtitle
+                )
+            }
+        case let .directory(url, isContainer, shouldGrant):
+            NavigationLink {
+                FileBrowserView(path: url, isContainer: isContainer, shouldGrant: shouldGrant)
+            } label: {
+                entryRowContent(
+                    symbol: entry.symbol,
+                    tint: entry.tint,
+                    title: entry.title,
+                    subtitle: entry.subtitle
+                )
+            }
+        }
+    }
+
+    private func entryRowContent(symbol: String, tint: Color, title: String, subtitle: String) -> some View {
+        HStack(spacing: 12) {
+            ToolIcon(symbol: symbol, tint: tint)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .foregroundStyle(.primary)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+        }
+        .padding(.vertical, 3)
+    }
+
+    private func recentSection(_ list: [RecentFolderEntry], allowClear: Bool) -> some View {
+        Section {
+            ForEach(list) { entry in
+                NavigationLink {
+                    let isContainer = FMPathResolver.isContainerRoot(entry.path)
+                    FileBrowserView(
+                        path: URL(fileURLWithPath: entry.path),
+                        isContainer: isContainer,
+                        shouldGrant: !isContainer
+                    )
+                } label: {
+                    entryRowContent(
+                        symbol: "clock.fill",
+                        tint: Color.accentColor,
+                        title: entry.title,
+                        subtitle: entry.path
+                    )
+                }
+                .swipeActions {
+                    Button(role: .destructive) {
+                        if let idx = navStore.recentFolders.firstIndex(where: { $0.id == entry.id }) {
+                            navStore.remove(at: IndexSet(integer: idx))
+                        }
+                    } label: {
+                        Label(Bi("移除", "Remove"), systemImage: "trash")
+                    }
+                }
+            }
+        } header: {
+            HStack {
+                Text(Bi("最近访问", "Recent"))
+                Spacer()
+                if allowClear {
+                    Button(Bi("清空", "Clear")) {
+                        navStore.clear()
+                    }
+                    .font(.caption)
+                    .textCase(nil)
+                }
+            }
+        }
+    }
+
+    private func jumpDirectly(to rawPath: String) {
+        switch FMPathResolver.resolve(rawInput: rawPath) {
+        case .success(let target):
+            Haptic.shared.play(.soft)
+            goToTarget = target
+        case .failure(let message):
+            Haptic.shared.notify(.error)
+            Alertinator.shared.alert(
+                title: Bi("无法打开该路径", "Cannot Open Path"),
+                body: message
+            )
+        }
+    }
 }
 
 private struct GoToPathSheet: View {
@@ -242,15 +572,6 @@ private struct GoToPathSheet: View {
     @State private var pathText = ""
     @State private var clipboardSuggestion: String?
     @State private var errorMessage: String?
-
-    private static let containerRoots: Set<String> = [
-        FMNavigationStore.canonicalPath(FSURL.appContainers.path),
-        FMNavigationStore.canonicalPath(FSURL.appPlugins.path),
-        FMNavigationStore.canonicalPath(FSURL.appGroup.path),
-        FMNavigationStore.canonicalPath(FSURL.internalDaemons.path),
-        FMNavigationStore.canonicalPath(FSURL.systemData.path),
-        FMNavigationStore.canonicalPath(FSURL.sysGroup.path)
-    ]
 
     var body: some View {
         NavigationStack {
@@ -375,82 +696,12 @@ private struct GoToPathSheet: View {
 
     private func navigate(to rawInput: String) {
         errorMessage = nil
-        let cleaned = rawInput
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
-
-        guard cleaned.hasPrefix("/") else {
-            errorMessage = LocalizationManager.isEnglish
-                ? "Please enter an absolute path starting with '/'."
-                : "请输入以 / 开头的绝对路径。"
-            return
-        }
-
-        let canonical = FMNavigationStore.canonicalPath(cleaned)
-        if Self.containerRoots.contains(canonical) {
+        switch FMPathResolver.resolve(rawInput: rawInput) {
+        case .success(let target):
             dismiss()
-            onNavigate(GoToPathTarget(
-                url: URL(fileURLWithPath: canonical),
-                isContainer: true,
-                shouldGrant: false
-            ))
-            return
+            onNavigate(target)
+        case .failure(let message):
+            errorMessage = message
         }
-
-        var targetPath = canonical
-        var grantedByUs = false
-        let wasActive = wq.hasActiveAccess(path: targetPath)
-        if !fm.isReadableFile(atPath: targetPath) {
-            let grant = wq.grantAccess(path: targetPath, requireWrite: false)
-            if grant.0 && !wasActive {
-                grantedByUs = true
-            }
-        }
-
-        var st = stat()
-        if stat(targetPath, &st) != 0 {
-            if grantedByUs {
-                wq.releaseAccess(path: targetPath)
-            }
-            errorMessage = LocalizationManager.isEnglish
-                ? "Path does not exist or sandbox access was denied: \(targetPath)"
-                : "目标路径不存在或无沙盒访问权限：\(targetPath)"
-            return
-        }
-
-        if (st.st_mode & S_IFMT) != S_IFDIR {
-            if grantedByUs {
-                wq.releaseAccess(path: targetPath)
-                grantedByUs = false
-            }
-            targetPath = URL(fileURLWithPath: targetPath).deletingLastPathComponent().path
-            let parentWasActive = wq.hasActiveAccess(path: targetPath)
-            if !fm.isReadableFile(atPath: targetPath) {
-                let parentGrant = wq.grantAccess(path: targetPath, requireWrite: false)
-                if !parentGrant.0 && !fm.isReadableFile(atPath: targetPath) {
-                    errorMessage = parentGrant.2
-                    return
-                }
-                if parentGrant.0 && !parentWasActive {
-                    grantedByUs = true
-                }
-            }
-        } else if !fm.isReadableFile(atPath: targetPath) {
-            if grantedByUs {
-                wq.releaseAccess(path: targetPath)
-            }
-            errorMessage = LocalizationManager.isEnglish
-                ? "Directory cannot be read inside current sandbox."
-                : "当前沙盒无权读取该目录。"
-            return
-        }
-
-        let finalURL = URL(fileURLWithPath: targetPath)
-        dismiss()
-        onNavigate(GoToPathTarget(
-            url: finalURL,
-            isContainer: false,
-            shouldGrant: true
-        ))
     }
 }

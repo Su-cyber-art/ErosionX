@@ -3,6 +3,30 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.3.0 (Build 7) — 2026-12-23
+
+全应用 Apple 原生设计语言与铜橙品牌视觉体系大一统升级：
+
+1. **全新模块化「主页」工作台 (`Erosion/Home/*`)**：
+   - **设备状态卡 (`DeviceStatusCard`)**：实时展示本机型号、系统版本及环境异常提醒（待还原 APFS 暂存存档、LiveContainer 证书容器提示、iOS 27.3+ 路由预警），点击一键拉起运行终端；
+   - **四列常用功能 (`PinnedToolsView`) 与六大原生分区 (`ToolList` / `TweakCatalog`)**：支持置顶添加、移除、长按拖拽排序及「分类折叠 / 展开全部 30 项功能」一键切换，全面采用原生 `List(.insetGrouped)` + `.listSectionSpacing(18)` 与连续曲率圆角 `ToolIcon` 徽章；
+2. **「文件」Tab 深度重构与路径面包屑导航 (`FMRootView` / `FileBrowserView` / `FolderRow` / `FileRow`)**：
+   - 文件首页全面对齐主页 `ToolIcon` 圆角图标 + 路径副标题规范，移除底部冗余终端区块，顶部原生 `.searchable` 同时支持目录实时过滤与输入 `/var/...` 绝对路径一键直达；
+   - 目录浏览页顶部新增横向可点击路径面包屑导航栏（点击任意父级胶囊即刻跳转对应层级，右侧附带一键复制路径按钮），并为文件夹赋予铜橙品牌主色、为 Plist / SQLite / 图片 / 音频 / 视频 / 压缩包 / 动态库 / 符号链接赋予语义化文件类型着色图标；
+3. **全局铜橙色 (`#CF7D46`) 品牌强调色与底部浮动操作栏统一**：
+   - 消除 `ButtonStyles`、`ConsoleDrawerSheet`、`PendingApplyBar` 及多处 `Facet` 工具页遗留的硬编码蓝色，全局主操作按钮、胶囊徽标与浮动待应用提示栏统一延续铜橙品牌色，仅对成功/警告/危险销毁保留绿/橙/红语义色；
+4. **`MobileGestalt` 清爽分层重构 (`GestaltView` + `GestaltSubPages`)**：
+   - 告别 1400+ 行单页超长表单：主页新增机型/Build/读写权限与双金库状态总览卡，聚焦高频的「地区与 Apple 智能」、「国行网络与通信」、「常用硬件与显示特性」及「影像与健康增强」；
+   - 将 14 项二进制「实验性硬件槽位」、「机型身份与屏幕子类型伪装」及「设置面板、内部调试与自定义键值」收纳为带实时状态角标的三个清爽原生二级页面（二级页右上角同样支持直接点击「应用」预览写入）；
+5. **设置页居中应用名片与开源致谢独立二级页 (`SettingsView` / `LinkCreditCell`)**：
+   - 新增居中应用图标、版本号与 `iOS / iPadOS 26.0 – 27.4 Beta` 徽章头部，所有设置与恢复操作补齐 `28×28` `ToolIcon` 图标，并将 21 项上游融合基座、核心研究者与社区致谢收纳至对齐排版的独立二级页面；
+6. **电池实验室原生 `List(.insetGrouped)` 迁移与终端异常日志筛选 (`PowerTelemetryView` / `ConsoleDrawerSheet`)**：
+   - 电池实验室全面迁移至原生 Apple「设置 → 电池」分组列表架构，完整保留四层防改区容量校准、原装验机审计、Swift `Charts` 历史容量/电量区间/内阻图与实时 Powerlog 温控遥测；运行终端抽屉新增「仅异常」告警与错误快速筛选；
+7. **全站统一备份与恢复中心升级 (`BackupsView`)**：
+   - 集中整合 `MobileGestalt` 跨卸载双金库状态核验与一键还原、`APFS` 零空间应用存档暂存舱、各应用容器原位 `.bak` 备份入口（开屏启动图、通知提示音、锁屏密码盘）与全部 `Facet` 模块原位备份，并在无待还原美化项时采用原生 `ContentUnavailableView` 呈现。
+
+---
+
 ## ErosionX v1.2.0 (Build 6) — 2026-12-23
 
 1. **合入 [huami1314 / BattLab v0.1.2](https://github.com/huami1314/BattLab) 并升级为双引擎「电池实验室与温控遥测」**：

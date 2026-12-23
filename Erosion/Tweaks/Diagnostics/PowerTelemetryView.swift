@@ -116,50 +116,47 @@ struct PowerTelemetryView: View {
     ]
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 14) {
-                if isLoading && analyticsReport == nil && latestPowerlog == nil {
-                    cardSurface {
-                        HStack(spacing: 12) {
-                            ProgressView()
-                            Text(Bi("正在读取电池分析日志与 Powerlog 硬件遥测…", "Reading battery analytics & Powerlog telemetry…"))
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                        }
+        List {
+            if isLoading && analyticsReport == nil && latestPowerlog == nil {
+                Section {
+                    HStack(spacing: 12) {
+                        ProgressView()
+                        Text(Bi("正在读取电池分析日志与 Powerlog 硬件遥测…", "Reading battery analytics & Powerlog telemetry…"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
+                    .padding(.vertical, 4)
                 }
-
-                calibrationBannerCard
-
-                if effectiveNominalMah != nil || effectiveCycleCount != nil {
-                    coreMetricsBentoCard
-                }
-
-                if let err = analyticsError, analyticsReport == nil {
-                    analyticsMissingCard(err)
-                }
-
-                if let r = analyticsReport {
-                    authenticityCheckupCard(r)
-                    capacityDetailCard(r)
-                    trendsChartCard(r)
-                    resistanceChartCard(r)
-                    lifetimeExtremesCard(r)
-                }
-
-                livePowerlogAndThermalCard
-
-                if let r = analyticsReport, !r.rawTelemetry.isEmpty {
-                    rawTelemetryCard(r)
-                }
-
-                diagnosticsCard
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+
+            calibrationBannerSection
+
+            if effectiveNominalMah != nil || effectiveCycleCount != nil {
+                coreMetricsBentoSection
+            }
+
+            if let err = analyticsError, analyticsReport == nil {
+                analyticsMissingSection(err)
+            }
+
+            if let r = analyticsReport {
+                authenticityCheckupSection(r)
+                capacityDetailSection(r)
+                trendsChartSection(r)
+                resistanceChartSection(r)
+                lifetimeExtremesSection(r)
+            }
+
+            livePowerlogAndThermalSection
+
+            if let r = analyticsReport, !r.rawTelemetry.isEmpty {
+                rawTelemetrySection(r)
+            }
+
+            diagnosticsSection
         }
-        .background(Color(.systemGroupedBackground))
+        .listStyle(.insetGrouped)
+        .listSectionSpacing(18)
         .navigationTitle(Bi("电池实验室与温控", "Battery Lab & Thermals"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -281,18 +278,18 @@ struct PowerTelemetryView: View {
         }
     }
 
-    // MARK: - 1. Region-Immune Calibration Notice Card
+    // MARK: - 1. Region-Immune Calibration Notice Section
 
     @ViewBuilder
-    private var calibrationBannerCard: some View {
+    private var calibrationBannerSection: some View {
         let cal = calibration
         if let notice = cal.calibrationNotice {
-            cardSurface {
-                HStack(alignment: .top, spacing: 11) {
-                    Image(systemName: cal.isRegionModified ? "checkmark.shield.fill" : "cpu.fill")
-                        .font(.title3)
-                        .foregroundStyle(cal.isRegionModified ? .green : .blue)
-                        .padding(.top, 1)
+            Section {
+                HStack(alignment: .top, spacing: 12) {
+                    ToolIcon(
+                        symbol: cal.isRegionModified ? "checkmark.shield.fill" : "cpu.fill",
+                        tint: cal.isRegionModified ? .green : Color.accentColor
+                    )
                     VStack(alignment: .leading, spacing: 4) {
                         HStack {
                             Text(cal.isRegionModified
@@ -303,7 +300,7 @@ struct PowerTelemetryView: View {
                             if let mah = cal.resolvedDesignMah {
                                 Text("\(mah) mAh")
                                     .font(.caption.weight(.bold).monospacedDigit())
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                         Text(notice)
@@ -311,12 +308,12 @@ struct PowerTelemetryView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                .padding(.vertical, 3)
             }
         } else if specMode != .auto, let mah = cal.resolvedDesignMah {
-            cardSurface {
+            Section {
                 HStack(spacing: 10) {
-                    Image(systemName: "slider.horizontal.below.rectangle")
-                        .foregroundStyle(.orange)
+                    ToolIcon(symbol: "slider.horizontal.below.rectangle", tint: .orange, size: 28)
                     Text(Bi("当前使用手动基准：\(cal.resolvedVariantLabel)（\(mah) mAh）", "Active manual baseline: \(cal.resolvedVariantLabel) (\(mah) mAh)"))
                         .font(.caption.weight(.medium))
                     Spacer()
@@ -331,73 +328,73 @@ struct PowerTelemetryView: View {
 
     // MARK: - 2. Core 6-Tile Bento Summary
 
-    private var coreMetricsBentoCard: some View {
+    private var coreMetricsBentoSection: some View {
         let retention = peakRetentionPercent
         let designHealth = calibratedDesignHealthPercent
         let ra = analyticsReport?.weightedRa
         let cal = calibration
 
-        return cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(
-                    icon: "battery.100percent.bolt",
-                    tint: .green,
-                    title: Bi("核心电芯体检", "Core Cell Health"),
-                    trailing: cal.marketingName ?? cal.kernelProductType
+        return Section {
+            LazyVGrid(columns: grid3, spacing: 10) {
+                metricTile(
+                    value: retention.map { String(format: "%.1f", $0) } ?? "--",
+                    unit: "%",
+                    label: Bi("真实峰值保持", "Peak Retention"),
+                    note: Bi("相对自身最高满充", "vs Own MaxFCC"),
+                    accent: healthColor(retention)
                 )
-
-                LazyVGrid(columns: grid3, spacing: 10) {
-                    metricTile(
-                        value: retention.map { String(format: "%.1f", $0) } ?? "--",
-                        unit: "%",
-                        label: Bi("真实峰值保持", "Peak Retention"),
-                        note: Bi("相对自身最高满充", "vs Own MaxFCC"),
-                        accent: healthColor(retention)
-                    )
-                    metricTile(
-                        value: designHealth.map { String(format: "%.1f", $0) } ?? "--",
-                        unit: "%",
-                        label: Bi("原厂基准健康", "Factory Health"),
-                        note: Bi("防改区校准不封顶", "Uncapped vs Spec"),
-                        accent: healthColor(designHealth)
-                    )
-                    metricTile(
-                        value: effectiveCycleCount.map(String.init) ?? "--",
-                        unit: Bi("次", "cyc"),
-                        label: Bi("循环次数", "Cycle Count"),
-                        note: Bi("完整充放累计", "Full Cycles"),
-                        accent: .primary
-                    )
-                    metricTile(
-                        value: ra.map(String.init) ?? "--",
-                        unit: "mΩ",
-                        label: Bi("电芯内阻", "Cell Ra"),
-                        note: raVerdict(ra),
-                        accent: raColor(ra)
-                    )
-                    metricTile(
-                        value: effectiveNominalMah.map(String.init) ?? "--",
-                        unit: "mAh",
-                        label: Bi("当前实测满充", "Current NCC"),
-                        note: effectiveRawMaxMah.map { "Raw \($0)" } ?? "NominalCharge",
-                        accent: .primary
-                    )
-                    metricTile(
-                        value: cal.resolvedDesignMah.map(String.init) ?? "--",
-                        unit: "mAh",
-                        label: Bi("物理设计容量", "Design Spec"),
-                        note: cal.resolvedVariantLabel,
-                        accent: .secondary
-                    )
-                }
+                metricTile(
+                    value: designHealth.map { String(format: "%.1f", $0) } ?? "--",
+                    unit: "%",
+                    label: Bi("原厂基准健康", "Factory Health"),
+                    note: Bi("防改区校准不封顶", "Uncapped vs Spec"),
+                    accent: healthColor(designHealth)
+                )
+                metricTile(
+                    value: effectiveCycleCount.map(String.init) ?? "--",
+                    unit: Bi("次", "cyc"),
+                    label: Bi("循环次数", "Cycle Count"),
+                    note: Bi("完整充放累计", "Full Cycles"),
+                    accent: .primary
+                )
+                metricTile(
+                    value: ra.map(String.init) ?? "--",
+                    unit: "mΩ",
+                    label: Bi("电芯内阻", "Cell Ra"),
+                    note: raVerdict(ra),
+                    accent: raColor(ra)
+                )
+                metricTile(
+                    value: effectiveNominalMah.map(String.init) ?? "--",
+                    unit: "mAh",
+                    label: Bi("当前实测满充", "Current NCC"),
+                    note: effectiveRawMaxMah.map { "Raw \($0)" } ?? "NominalCharge",
+                    accent: .primary
+                )
+                metricTile(
+                    value: cal.resolvedDesignMah.map(String.init) ?? "--",
+                    unit: "mAh",
+                    label: Bi("物理设计容量", "Design Spec"),
+                    note: cal.resolvedVariantLabel,
+                    accent: .secondary
+                )
+            }
+            .padding(.vertical, 4)
+        } header: {
+            HStack {
+                Text(Bi("核心电芯体检", "Core Cell Health"))
+                Spacer()
+                Text(cal.marketingName ?? cal.kernelProductType)
+                    .font(.caption)
+                    .textCase(nil)
             }
         }
     }
 
-    // MARK: - 3. Missing Analytics Helper Card
+    // MARK: - 3. Missing Analytics Helper Section
 
-    private func analyticsMissingCard(_ err: String) -> some View {
-        cardSurface {
+    private func analyticsMissingSection(_ err: String) -> some View {
+        Section(Bi("Analytics 历史日志", "Analytics History")) {
             VStack(alignment: .leading, spacing: 10) {
                 Label(Bi("暂未读取到 Analytics 历史日志", "Analytics Logs Not Available Yet"), systemImage: "doc.badge.clock")
                     .font(.subheadline.weight(.semibold))
@@ -419,110 +416,98 @@ struct PowerTelemetryView: View {
                     .controlSize(.small)
                 }
             }
+            .padding(.vertical, 4)
         }
     }
 
-    // MARK: - 4. Authenticity & Safety Checkup Card (BattLab Verification)
+    // MARK: - 4. Authenticity & Safety Checkup Section (BattLab Verification)
 
-    private func authenticityCheckupCard(_ r: BattLabAnalyticsReport) -> some View {
+    private func authenticityCheckupSection(_ r: BattLabAnalyticsReport) -> some View {
         let serialOK = (r.batterySerialChanged == nil || r.batterySerialChanged == 0)
         let upoOK = (r.lifetimeUPOCount == nil || r.lifetimeUPOCount == 0)
         let kioskOK = (r.kioskHighSocDays == nil || r.kioskHighSocDays == 0)
         let safetyOK = (r.safetyEventTotal == 0)
 
-        return cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(
-                    icon: "checkmark.seal.fill",
-                    tint: (serialOK && upoOK && kioskOK && safetyOK) ? .green : .orange,
-                    title: Bi("原装验机与安全审计", "Authenticity & Safety Audit"),
-                    trailing: r.daysCount > 1 ? Bi("覆盖 \(r.daysCount) 天日志", "\(r.daysCount)d history") : r.sourceName
-                )
-
-                VStack(spacing: 0) {
-                    detailRow(
-                        Bi("电芯原装序列号校验", "Battery Serial Integrity"),
-                        r.batterySerialChanged == nil
-                            ? Bi("未记录", "N/A")
-                            : (serialOK ? Bi("原装未更换 (0)", "Original (0)") : Bi("序列号已变更 (\(r.batterySerialChanged!))", "Replaced (\(r.batterySerialChanged!))")),
-                        accent: serialOK ? .green : .orange
-                    )
-                    detailRow(
-                        Bi("历史意外关机降频 (UPO)", "Unexpected Shutdowns (UPO)"),
-                        r.lifetimeUPOCount.map { $0 == 0 ? Bi("0 次（峰值性能正常）", "0 (Peak Performance)") : Bi("\($0) 次", "\($0) event(s)") } ?? "--",
-                        accent: upoOK ? .green : .orange
-                    )
-                    detailRow(
-                        Bi("商场展示机高电驻留", "Retail Demo Kiosk Days"),
-                        r.kioskHighSocDays.map { $0 == 0 ? Bi("0 天（非展示机）", "0 days (Retail Normal)") : Bi("\($0) 天", "\($0) days") } ?? "--",
-                        accent: kioskOK ? .primary : .orange
-                    )
-                    detailRow(
-                        Bi("电芯安全事件计数", "Cell Safety Events"),
-                        r.safetyEventCount > 0
-                            ? (safetyOK ? Bi("0 次异常（已检 \(r.safetyEventCount) 项）", "0 events (\(r.safetyEventCount) checks)") : Bi("\(r.safetyEventTotal) 次告警", "\(r.safetyEventTotal) alert(s)"))
-                            : "--",
-                        accent: safetyOK ? .green : .red,
-                        last: true
-                    )
-                }
+        return Section {
+            nativeMetricRow(
+                Bi("电芯原装序列号校验", "Battery Serial Integrity"),
+                r.batterySerialChanged == nil
+                    ? Bi("未记录", "N/A")
+                    : (serialOK ? Bi("原装未更换 (0)", "Original (0)") : Bi("序列号已变更 (\(r.batterySerialChanged!))", "Replaced (\(r.batterySerialChanged!))")),
+                accent: serialOK ? .green : .orange
+            )
+            nativeMetricRow(
+                Bi("历史意外关机降频 (UPO)", "Unexpected Shutdowns (UPO)"),
+                r.lifetimeUPOCount.map { $0 == 0 ? Bi("0 次（峰值性能正常）", "0 (Peak Performance)") : Bi("\($0) 次", "\($0) event(s)") } ?? "--",
+                accent: upoOK ? .green : .orange
+            )
+            nativeMetricRow(
+                Bi("商场展示机高电驻留", "Retail Demo Kiosk Days"),
+                r.kioskHighSocDays.map { $0 == 0 ? Bi("0 天（非展示机）", "0 days (Retail Normal)") : Bi("\($0) 天", "\($0) days") } ?? "--",
+                accent: kioskOK ? .primary : .orange
+            )
+            nativeMetricRow(
+                Bi("电芯安全事件计数", "Cell Safety Events"),
+                r.safetyEventCount > 0
+                    ? (safetyOK ? Bi("0 次异常（已检 \(r.safetyEventCount) 项）", "0 events (\(r.safetyEventCount) checks)") : Bi("\(r.safetyEventTotal) 次告警", "\(r.safetyEventTotal) alert(s)"))
+                    : "--",
+                accent: safetyOK ? .green : .red
+            )
+        } header: {
+            HStack {
+                Text(Bi("原装验机与安全审计", "Authenticity & Safety Audit"))
+                Spacer()
+                Text(r.daysCount > 1 ? Bi("覆盖 \(r.daysCount) 天日志", "\(r.daysCount)d history") : r.sourceName)
+                    .font(.caption)
+                    .textCase(nil)
             }
         }
     }
 
-    // MARK: - 5. Detailed Capacity Breakdown Card
+    // MARK: - 5. Detailed Capacity Breakdown Section
 
-    private func capacityDetailCard(_ r: BattLabAnalyticsReport) -> some View {
-        cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(icon: "battery.100percent", tint: .blue, title: Bi("容量与化学标定明细", "Capacity & Qmax Details"))
-
-                VStack(spacing: 0) {
-                    detailRow(
-                        Bi("iOS 设置内显示健康度", "iOS Settings Display Health"),
-                        r.systemHealthPercent.map { String(format: "%.0f%%", $0) } ?? "--",
-                        note: Bi("系统 powerd 平滑且封顶 100%", "Smoothed & capped at 100% by iOS")
-                    )
-                    detailRow(
-                        Bi("当前标称满充容量 (NCC)", "Nominal Charge Capacity"),
-                        r.nominalCapacity.map { "\($0) mAh" } ?? "--"
-                    )
-                    detailRow(
-                        Bi("原始物理最大容量 (RawMax)", "AppleRawMaxCapacity"),
-                        (r.rawMaxCapacity ?? latestPowerlog?.rawMaxCapacitymAh).map { "\($0) mAh" } ?? "--"
-                    )
-                    detailRow(
-                        Bi("历史满充极值区间 (FCC)", "Historical FCC Range"),
-                        rangeText(r.minFCC, r.maxFCC, unit: "mAh")
-                    )
-                    detailRow(
-                        Bi("电芯化学总容量 (Qmax)", "Chemical Qmax (Cell 0)"),
-                        r.qmaxCell0.map { "\($0) mAh" } ?? "--",
-                        note: (r.minQmax != nil && r.maxQmax != nil) ? Bi("历史区间 \(r.minQmax!) – \(r.maxQmax!) mAh", "Range \(r.minQmax!) – \(r.maxQmax!) mAh") : nil
-                    )
-                    detailRow(
-                        Bi("上次 Qmax 深度校准", "Last Qmax Calibration"),
-                        r.cycleCountLastQmax.map { Bi("第 \($0) 次循环", "Cycle \($0)") } ?? "--",
-                        note: r.chemID.map { String(format: "ChemID 0x%08X", $0) },
-                        last: true
-                    )
-                }
-            }
+    private func capacityDetailSection(_ r: BattLabAnalyticsReport) -> some View {
+        Section(Bi("容量与化学标定明细", "Capacity & Qmax Details")) {
+            nativeMetricRow(
+                Bi("iOS 设置内显示健康度", "iOS Settings Display Health"),
+                r.systemHealthPercent.map { String(format: "%.0f%%", $0) } ?? "--",
+                note: Bi("系统 powerd 平滑且封顶 100%", "Smoothed & capped at 100% by iOS")
+            )
+            nativeMetricRow(
+                Bi("当前标称满充容量 (NCC)", "Nominal Charge Capacity"),
+                r.nominalCapacity.map { "\($0) mAh" } ?? "--"
+            )
+            nativeMetricRow(
+                Bi("原始物理最大容量 (RawMax)", "AppleRawMaxCapacity"),
+                (r.rawMaxCapacity ?? latestPowerlog?.rawMaxCapacitymAh).map { "\($0) mAh" } ?? "--"
+            )
+            nativeMetricRow(
+                Bi("历史满充极值区间 (FCC)", "Historical FCC Range"),
+                rangeText(r.minFCC, r.maxFCC, unit: "mAh")
+            )
+            nativeMetricRow(
+                Bi("电芯化学总容量 (Qmax)", "Chemical Qmax (Cell 0)"),
+                r.qmaxCell0.map { "\($0) mAh" } ?? "--",
+                note: (r.minQmax != nil && r.maxQmax != nil) ? Bi("历史区间 \(r.minQmax!) – \(r.maxQmax!) mAh", "Range \(r.minQmax!) – \(r.maxQmax!) mAh") : nil
+            )
+            nativeMetricRow(
+                Bi("上次 Qmax 深度校准", "Last Qmax Calibration"),
+                r.cycleCountLastQmax.map { Bi("第 \($0) 次循环", "Cycle \($0)") } ?? "--",
+                note: r.chemID.map { String(format: "ChemID 0x%08X", $0) }
+            )
         }
     }
 
     // MARK: - 6. Swift Charts Historical Trends (45-Day NCC & Daily SoC)
 
     @ViewBuilder
-    private func trendsChartCard(_ r: BattLabAnalyticsReport) -> some View {
+    private func trendsChartSection(_ r: BattLabAnalyticsReport) -> some View {
         let capSamples = r.samples.filter { $0.nominalMah != nil }
         let socSamples = r.samples.filter { $0.dailyMinSoc != nil && $0.dailyMaxSoc != nil }
 
-        cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(icon: "chart.xyaxis.line", tint: .indigo, title: Bi("历史衰减与充放电趋势", "Historical Capacity & SoC Trends"))
-
-                if capSamples.count >= 2 {
+        Section {
+            if capSamples.count >= 2 {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(Bi("实测满充容量曲线 (mAh)", "Nominal Full-Charge Capacity (mAh)"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
@@ -532,25 +517,27 @@ struct PowerTelemetryView: View {
                             x: .value(Bi("日期", "Date"), s.date),
                             y: .value("mAh", s.nominalMah ?? 0)
                         )
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.accentColor)
                         .interpolationMethod(.monotone)
 
                         PointMark(
                             x: .value(Bi("日期", "Date"), s.date),
                             y: .value("mAh", s.nominalMah ?? 0)
                         )
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(Color.accentColor)
                         .symbolSize(26)
                     }
                     .chartYScale(domain: .automatic(includesZero: false))
                     .frame(height: 150)
                 }
+                .padding(.vertical, 4)
+            }
 
-                if socSamples.count >= 2 {
+            if socSamples.count >= 2 {
+                VStack(alignment: .leading, spacing: 8) {
                     Text(Bi("每日电量使用区间 (%)", "Daily Charge / Discharge SoC Range (%)"))
                         .font(.caption.weight(.medium))
                         .foregroundStyle(.secondary)
-                        .padding(.top, 4)
 
                     Chart(socSamples) { s in
                         BarMark(
@@ -564,17 +551,21 @@ struct PowerTelemetryView: View {
                     }
                     .chartYScale(domain: 0...100)
                     .frame(height: 130)
-
-                    Text(Bi("每根柱条代表当日最低剩余电量至最高充入电量，日常保持在 20%–80% 有助于减缓电芯正负极应力老化。", "Bars show daily min-to-max battery %; staying within 20%–80% reduces lithium cell aging."))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
                 }
+                .padding(.vertical, 4)
+            }
 
-                if capSamples.count < 2 && socSamples.count < 2 {
-                    Text(Bi("当前仅解析到 1 天日志，趋势曲线需至少积累 2 天的系统分析记录后自动绘制。", "Only 1 day of Analytics found so far; trend charts appear automatically once 2+ days accumulate."))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+            if capSamples.count < 2 && socSamples.count < 2 {
+                Text(Bi("当前仅解析到 1 天日志，趋势曲线需至少积累 2 天的系统分析记录后自动绘制。", "Only 1 day of Analytics found so far; trend charts appear automatically once 2+ days accumulate."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 4)
+            }
+        } header: {
+            Text(Bi("历史衰减与充放电趋势", "Historical Capacity & SoC Trends"))
+        } footer: {
+            if socSamples.count >= 2 {
+                Text(Bi("每根柱条代表当日最低剩余电量至最高充入电量，日常保持在 20%–80% 有助于减缓电芯正负极应力老化。", "Bars show daily min-to-max battery %; staying within 20%–80% reduces lithium cell aging."))
             }
         }
     }
@@ -582,245 +573,195 @@ struct PowerTelemetryView: View {
     // MARK: - 7. Swift Charts Cell Internal Resistance (Ra Table R1-R13)
 
     @ViewBuilder
-    private func resistanceChartCard(_ r: BattLabAnalyticsReport) -> some View {
+    private func resistanceChartSection(_ r: BattLabAnalyticsReport) -> some View {
         let charted = r.raTable.filter { $0.id <= 13 }
         if !charted.isEmpty {
-            cardSurface {
-                VStack(alignment: .leading, spacing: 12) {
-                    sectionTitle(
-                        icon: "chart.bar.xaxis",
-                        tint: .orange,
-                        title: Bi("电芯内阻分布 (Ra Table)", "Internal Resistance (Ra Table)"),
-                        trailing: r.weightedRa.map { Bi("加权 \($0) mΩ", "Weighted \($0) mΩ") }
+            Section {
+                Chart(charted) { p in
+                    BarMark(
+                        x: .value(Bi("档位", "Grid"), "R\(p.id)"),
+                        y: .value("mΩ", p.resistanceMOhm),
+                        width: .fixed(13)
                     )
-
-                    Chart(charted) { p in
-                        BarMark(
-                            x: .value(Bi("档位", "Grid"), "R\(p.id)"),
-                            y: .value("mΩ", p.resistanceMOhm),
-                            width: .fixed(13)
-                        )
-                        .foregroundStyle(.orange.gradient)
-                        .cornerRadius(3)
-                    }
-                    .frame(height: 140)
-
-                    Text(Bi("R1–R13 对应高电量到低电量各放电区间的极化内阻（mΩ），数值越低代表大电流供电越稳、越不易发热掉帧（R14/R15 为空电截止区，默认略过）。", "R1–R13 show cell impedance (mΩ) across state-of-charge buckets; lower values mean healthier peak power delivery."))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                    .foregroundStyle(.orange.gradient)
+                    .cornerRadius(3)
                 }
+                .frame(height: 140)
+                .padding(.vertical, 4)
+            } header: {
+                HStack {
+                    Text(Bi("电芯内阻分布 (Ra Table)", "Internal Resistance (Ra Table)"))
+                    Spacer()
+                    if let w = r.weightedRa {
+                        Text(Bi("加权 \(w) mΩ", "Weighted \(w) mΩ"))
+                            .font(.caption)
+                            .textCase(nil)
+                    }
+                }
+            } footer: {
+                Text(Bi("R1–R13 对应高电量到低电量各放电区间的极化内阻（mΩ），数值越低代表大电流供电越稳、越不易发热掉帧（R14/R15 为空电截止区，默认略过）。", "R1–R13 show cell impedance (mΩ) across state-of-charge buckets; lower values mean healthier peak power delivery."))
             }
         }
     }
 
     // MARK: - 8. Live Chip Thermal State & CurrentPowerlog.PLSQL Instant Power
 
-    private var livePowerlogAndThermalCard: some View {
-        cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(
-                    icon: "thermometer.medium",
-                    tint: thermalStateColor(liveThermalState),
-                    title: Bi("实时芯片温控与瞬时功耗", "Live SoC Thermal & Powerlog"),
-                    trailing: powerlogAccessible ? Bi("Powerlog 已连接", "Powerlog Ready") : nil
-                )
+    private var livePowerlogAndThermalSection: some View {
+        Section {
+            nativeMetricRow(
+                Bi("当前芯片实时热状态", "Live SoC Thermal State"),
+                thermalStateLabel(liveThermalState),
+                accent: thermalStateColor(liveThermalState)
+            )
 
-                VStack(spacing: 0) {
-                    detailRow(
-                        Bi("当前芯片实时热状态", "Live SoC Thermal State"),
-                        thermalStateLabel(liveThermalState),
-                        accent: thermalStateColor(liveThermalState),
-                        last: latestPowerlog == nil && thermalEvents.isEmpty
+            if let p = latestPowerlog {
+                if let watts = p.computedPowerWatts {
+                    nativeMetricRow(
+                        Bi("整机瞬时充放电功率", "Instant Charge / Discharge Power"),
+                        String(format: "%@%.2f W", watts >= 0 ? "+" : "-", abs(watts)),
+                        note: p.timestamp.formatted(date: .omitted, time: .standard),
+                        accent: watts >= 0 ? .green : Color.accentColor
                     )
-
-                    if let p = latestPowerlog {
-                        if let watts = p.computedPowerWatts {
-                            detailRow(
-                                Bi("整机瞬时充放电功率", "Instant Charge / Discharge Power"),
-                                String(format: "%@%.2f W", watts >= 0 ? "+" : "-", abs(watts)),
-                                note: p.timestamp.formatted(date: .omitted, time: .standard),
-                                accent: watts >= 0 ? .green : .blue
-                            )
-                        }
-                        if let v = p.voltagemV, let a = p.amperagemA {
-                            detailRow(
-                                Bi("实时电压与电流", "Live Pack Voltage & Current"),
-                                String(format: "%.2f V (%d mV) · %d mA", Double(v) / 1000.0, v, a)
-                            )
-                        }
-                        if let t = p.temperatureCelsius {
-                            detailRow(
-                                Bi("电芯传感器实时温度", "Live Cell Temperature"),
-                                String(format: "%.1f ℃", t),
-                                accent: t >= 40 ? .red : (t >= 36 ? .orange : .primary),
-                                last: thermalEvents.isEmpty
-                            )
-                        }
-                    }
                 }
+                if let v = p.voltagemV, let a = p.amperagemA {
+                    nativeMetricRow(
+                        Bi("实时电压与电流", "Live Pack Voltage & Current"),
+                        String(format: "%.2f V (%d mV) · %d mA", Double(v) / 1000.0, v, a)
+                    )
+                }
+                if let t = p.temperatureCelsius {
+                    nativeMetricRow(
+                        Bi("电芯传感器实时温度", "Live Cell Temperature"),
+                        String(format: "%.1f ℃", t),
+                        accent: t >= 40 ? .red : (t >= 36 ? .orange : .primary)
+                    )
+                }
+            }
 
-                if !thermalEvents.isEmpty {
-                    Divider()
-                    Text(Bi("近期芯片温控介入记录", "Recent SoC Thermal Throttling Events"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    ForEach(thermalEvents.prefix(5)) { ev in
-                        HStack {
-                            Text(ev.summary)
-                                .font(.caption)
-                            Spacer()
-                            Text("\(ev.timestamp.formatted(date: .abbreviated, time: .shortened)) · L\(ev.levelCode)")
-                                .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } else if !powerlogAccessible && !powerlogStatus.isEmpty {
-                    Text(powerlogStatus)
-                        .font(.caption2)
+            ForEach(thermalEvents.prefix(5)) { ev in
+                HStack {
+                    Text(ev.summary)
+                        .font(.caption)
+                    Spacer()
+                    Text("\(ev.timestamp.formatted(date: .abbreviated, time: .shortened)) · L\(ev.levelCode)")
+                        .font(.caption2.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }
+            }
+        } header: {
+            HStack {
+                Text(Bi("实时芯片温控与瞬时功耗", "Live SoC Thermal & Powerlog"))
+                Spacer()
+                if powerlogAccessible {
+                    Text(Bi("Powerlog 已连接", "Powerlog Ready"))
+                        .font(.caption)
+                        .textCase(nil)
+                }
+            }
+        } footer: {
+            if !powerlogAccessible && !powerlogStatus.isEmpty {
+                Text(powerlogStatus)
             }
         }
     }
 
-    // MARK: - 9. Lifetime Extremes Card
+    // MARK: - 9. Lifetime Extremes Section
 
-    private func lifetimeExtremesCard(_ r: BattLabAnalyticsReport) -> some View {
-        cardSurface {
-            VStack(alignment: .leading, spacing: 12) {
-                sectionTitle(icon: "gauge.with.dots.needle.67percent", tint: .pink, title: Bi("电量计一生累计极值", "Lifetime BMS Extremes"))
-
-                VStack(spacing: 0) {
-                    detailRow(
-                        Bi("历史极限电压区间", "Lifetime Pack Voltage Range"),
-                        rangeText(r.minPackVoltageMV, r.maxPackVoltageMV, unit: "mV")
-                    )
-                    detailRow(
-                        Bi("历史峰值充电电流", "Peak Charge Current"),
-                        r.maxChargeCurrentMA.map { "\($0) mA" } ?? "--",
-                        note: r.peakChargePowerW.map { String(format: Bi("峰值约 %.1f W", "~%.1f W peak"), $0) }
-                    )
-                    detailRow(
-                        Bi("历史峰值放电电流", "Peak Discharge Current"),
-                        r.maxDischargeCurrentMA.map { "\($0) mA" } ?? "--",
-                        note: r.peakDischargePowerW.map { String(format: Bi("峰值约 %.1f W", "~%.1f W peak"), $0) }
-                    )
-                    detailRow(
-                        Bi("历史极限温度区间", "Lifetime Temperature Range"),
-                        (r.minTempC != nil && r.maxTempC != nil) ? String(format: "%.1f – %.1f ℃", r.minTempC!, r.maxTempC!) : "--",
-                        note: r.avgTempC.map { String(format: Bi("历史均温 %.1f ℃", "Avg %.1f ℃"), $0) }
-                    )
-                    detailRow(
-                        Bi("累计通电运行时长", "Total Operating Time"),
-                        r.totalOperatingHours.map { Bi("\($0) 小时", "\($0) hrs") } ?? "--"
-                    )
-                    detailRow(
-                        Bi("电芯出厂周次代码 (WeekMfd)", "Manufacturing Week Code"),
-                        r.weekMfd.map(String.init) ?? "--",
-                        last: true
-                    )
-                }
-            }
+    private func lifetimeExtremesSection(_ r: BattLabAnalyticsReport) -> some View {
+        Section(Bi("电量计一生累计极值", "Lifetime BMS Extremes")) {
+            nativeMetricRow(
+                Bi("历史极限电压区间", "Lifetime Pack Voltage Range"),
+                rangeText(r.minPackVoltageMV, r.maxPackVoltageMV, unit: "mV")
+            )
+            nativeMetricRow(
+                Bi("历史峰值充电电流", "Peak Charge Current"),
+                r.maxChargeCurrentMA.map { "\($0) mA" } ?? "--",
+                note: r.peakChargePowerW.map { String(format: Bi("峰值约 %.1f W", "~%.1f W peak"), $0) }
+            )
+            nativeMetricRow(
+                Bi("历史峰值放电电流", "Peak Discharge Current"),
+                r.maxDischargeCurrentMA.map { "\($0) mA" } ?? "--",
+                note: r.peakDischargePowerW.map { String(format: Bi("峰值约 %.1f W", "~%.1f W peak"), $0) }
+            )
+            nativeMetricRow(
+                Bi("历史极限温度区间", "Lifetime Temperature Range"),
+                (r.minTempC != nil && r.maxTempC != nil) ? String(format: "%.1f – %.1f ℃", r.minTempC!, r.maxTempC!) : "--",
+                note: r.avgTempC.map { String(format: Bi("历史均温 %.1f ℃", "Avg %.1f ℃"), $0) }
+            )
+            nativeMetricRow(
+                Bi("累计通电运行时长", "Total Operating Time"),
+                r.totalOperatingHours.map { Bi("\($0) 小时", "\($0) hrs") } ?? "--"
+            )
+            nativeMetricRow(
+                Bi("电芯出厂周次代码 (WeekMfd)", "Manufacturing Week Code"),
+                r.weekMfd.map(String.init) ?? "--"
+            )
         }
     }
 
     // MARK: - 10. All Raw Telemetry Fields & Diagnostics
 
-    private func rawTelemetryCard(_ r: BattLabAnalyticsReport) -> some View {
-        cardSurface {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text(Bi("全部底层电池遥测字段（\(r.rawTelemetry.count) 项）", "All Raw BMS Telemetry Fields (\(r.rawTelemetry.count))"))
-                        .font(.subheadline.weight(.semibold))
-                    Spacer()
-                    Button {
-                        let text = r.rawTelemetry.map { "\($0.key) = \($0.value)" }.joined(separator: "\n")
-                        UIPasteboard.general.string = text
-                        copiedRaw = true
-                        Haptic.shared.play(.soft)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copiedRaw = false }
-                    } label: {
-                        Label(
-                            copiedRaw ? Bi("已复制", "Copied") : Bi("一键复制", "Copy All"),
-                            systemImage: copiedRaw ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption.weight(.semibold))
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
+    private func rawTelemetrySection(_ r: BattLabAnalyticsReport) -> some View {
+        Section {
+            HStack {
+                Text(Bi("底层遥测键值对（\(r.rawTelemetry.count) 项）", "Raw BMS Key-Values (\(r.rawTelemetry.count))"))
+                    .font(.subheadline)
+                Spacer()
+                Button {
+                    let text = r.rawTelemetry.map { "\($0.key) = \($0.value)" }.joined(separator: "\n")
+                    UIPasteboard.general.string = text
+                    copiedRaw = true
+                    Haptic.shared.play(.soft)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { copiedRaw = false }
+                } label: {
+                    Label(
+                        copiedRaw ? Bi("已复制", "Copied") : Bi("一键复制", "Copy All"),
+                        systemImage: copiedRaw ? "checkmark" : "doc.on.doc"
+                    )
+                    .font(.caption.weight(.semibold))
                 }
-
-                DisclosureGroup(
-                    showAllRawFields ? Bi("收起原始字段", "Hide Raw Fields") : Bi("展开查看全部原始键值对", "Expand Raw Key-Values"),
-                    isExpanded: $showAllRawFields
-                ) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(r.rawTelemetry) { item in
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(item.key)
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(.secondary)
-                                Spacer(minLength: 8)
-                                Text(item.value)
-                                    .font(.caption.bold().monospacedDigit())
-                            }
-                            Divider()
-                        }
-                    }
-                    .padding(.top, 8)
-                }
-                .font(.footnote)
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
             }
+
+            DisclosureGroup(
+                showAllRawFields ? Bi("收起原始字段", "Hide Raw Fields") : Bi("展开查看全部原始键值对", "Expand Raw Key-Values"),
+                isExpanded: $showAllRawFields
+            ) {
+                ForEach(r.rawTelemetry) { item in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(item.key)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                        Spacer(minLength: 8)
+                        Text(item.value)
+                            .font(.caption.bold().monospacedDigit())
+                    }
+                }
+            }
+            .font(.footnote)
+        } header: {
+            Text(Bi("原始遥测数据", "Raw Telemetry"))
         }
     }
 
-    private var diagnosticsCard: some View {
-        cardSurface {
+    private var diagnosticsSection: some View {
+        Section {
             DisclosureGroup(Bi("读取流水诊断（100% 纯只读 · 零系统写入）", "Read-Only Telemetry Diagnostics"), isExpanded: $showDiagLogs) {
-                VStack(alignment: .leading, spacing: 6) {
-                    let combined = (analyticsLogs + (powerlogStatus.isEmpty ? [] : ["powerlog: \(powerlogStatus)"])).joined(separator: "\n")
-                    Text(combined.isEmpty ? Bi("暂无诊断输出", "No diagnostics yet.") : combined)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.top, 6)
-                }
+                let combined = (analyticsLogs + (powerlogStatus.isEmpty ? [] : ["powerlog: \(powerlogStatus)"])).joined(separator: "\n")
+                Text(combined.isEmpty ? Bi("暂无诊断输出", "No diagnostics yet.") : combined)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
             }
             .font(.footnote.weight(.medium))
         }
     }
 
     // MARK: - Reusable Native Building Blocks
-
-    private func cardSurface<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                Color(.secondarySystemGroupedBackground),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-    }
-
-    private func sectionTitle(icon: String, tint: Color, title: String, trailing: String? = nil) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 26, height: 26)
-                .background(tint.gradient, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-            Spacer(minLength: 4)
-            if let trailing, !trailing.isEmpty {
-                Text(trailing)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
 
     private func metricTile(value: String, unit: String, label: String, note: String, accent: Color) -> some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -851,26 +792,23 @@ struct PowerTelemetryView: View {
         )
     }
 
-    private func detailRow(_ label: String, _ value: String, note: String? = nil, accent: Color = .primary, last: Bool = false) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(label)
-                        .font(.subheadline)
-                    if let note, !note.isEmpty {
-                        Text(note)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
+    private func nativeMetricRow(_ label: String, _ value: String, note: String? = nil, accent: Color = .primary) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.subheadline)
+                if let note, !note.isEmpty {
+                    Text(note)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
-                Spacer(minLength: 10)
-                Text(value)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(accent)
             }
-            .padding(.vertical, 8)
-            if !last { Divider() }
+            Spacer(minLength: 10)
+            Text(value)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(accent)
         }
+        .padding(.vertical, 2)
     }
 
     // MARK: - Formatting & Grading Helpers

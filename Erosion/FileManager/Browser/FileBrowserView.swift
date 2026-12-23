@@ -37,6 +37,14 @@ nonisolated private struct ScopedImportItem: @unchecked Sendable {
     }
 }
 
+private struct BreadcrumbSegment: Identifiable, Hashable {
+    let id: String
+    let title: String
+    let url: URL
+    let isCurrent: Bool
+    let isContainer: Bool
+}
+
 struct FileBrowserView: View {
     private static let displayPageSize = 400
 
@@ -68,6 +76,8 @@ struct FileBrowserView: View {
     @State private var showFolderAnalysis = false
     @State private var pendingAnalysisNavURL: URL?
     @State private var analysisNavigateURL: URL?
+    @State private var breadcrumbTarget: BreadcrumbSegment?
+    @State private var copiedPathFeedback = false
     @State private var showFailure = false
     @State private var failMsg = ""
     @State private var isLoading = false
@@ -103,6 +113,11 @@ struct FileBrowserView: View {
     var body: some View {
         ScrollViewReader { scrollProxy in
             List {
+                Section {
+                    breadcrumbPathBar
+                        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
+                }
+
                 if let busyStatusMessage {
                     Section {
                         HStack(spacing: 10) {
@@ -406,6 +421,13 @@ struct FileBrowserView: View {
         .navigationDestination(item: $analysisNavigateURL) { targetURL in
             FileBrowserView(path: targetURL, shouldGrant: true)
         }
+        .navigationDestination(item: $breadcrumbTarget) { seg in
+            FileBrowserView(
+                path: seg.url,
+                isContainer: seg.isContainer,
+                shouldGrant: !seg.isContainer
+            )
+        }
         .refreshable {
             mgr.refreshFiles.toggle()
         }
@@ -462,6 +484,107 @@ struct FileBrowserView: View {
     }
 
     // MARK: - Subviews
+
+    private var breadcrumbSegments: [BreadcrumbSegment] {
+        let canonical = FMNavigationStore.canonicalPath(path.path)
+        let parts = canonical.split(separator: "/").map(String.init)
+        var result: [BreadcrumbSegment] = [
+            BreadcrumbSegment(
+                id: "/",
+                title: "/",
+                url: URL(fileURLWithPath: "/"),
+                isCurrent: parts.isEmpty,
+                isContainer: false
+            )
+        ]
+        var running = ""
+        for (idx, part) in parts.enumerated() {
+            running += "/" + part
+            let isLast = (idx == parts.count - 1)
+            result.append(BreadcrumbSegment(
+                id: running,
+                title: part,
+                url: URL(fileURLWithPath: running),
+                isCurrent: isLast,
+                isContainer: FMPathResolver.isContainerRoot(running)
+            ))
+        }
+        return result
+    }
+
+    private var breadcrumbPathBar: some View {
+        let segments = breadcrumbSegments
+        return HStack(spacing: 8) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(Array(segments.enumerated()), id: \.element.id) { idx, seg in
+                            if idx > 0 {
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundStyle(.tertiary)
+                            }
+                            if seg.isCurrent {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "folder.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(Color.accentColor)
+                                    Text(seg.title)
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                }
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 4)
+                                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                                .id(seg.id)
+                            } else {
+                                Button {
+                                    Haptic.shared.play(.soft)
+                                    breadcrumbTarget = seg
+                                } label: {
+                                    Text(seg.title)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 4)
+                                        .background(Color(.tertiarySystemFill), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .id(seg.id)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 1)
+                }
+                .onAppear {
+                    if let lastID = segments.last?.id {
+                        proxy.scrollTo(lastID, anchor: .trailing)
+                    }
+                }
+            }
+
+            Button {
+                UIPasteboard.general.string = FMNavigationStore.canonicalPath(path.path)
+                Haptic.shared.play(.soft)
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    copiedPathFeedback = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        copiedPathFeedback = false
+                    }
+                }
+            } label: {
+                Image(systemName: copiedPathFeedback ? "checkmark.circle.fill" : "doc.on.doc")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(copiedPathFeedback ? Color.green : Color.accentColor)
+                    .frame(width: 28, height: 28)
+                    .background(Color(.tertiarySystemFill), in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Bi("复制当前路径", "Copy Current Path"))
+        }
+    }
 
     @ViewBuilder
     private var emptyStatePlaceholder: some View {

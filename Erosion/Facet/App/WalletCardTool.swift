@@ -225,7 +225,7 @@ struct CardDetailView: View {
                                     Spacer()
                                     Text(FL("Restore"))
                                         .font(.subheadline)
-                                        .foregroundStyle(.blue)
+                                        .foregroundStyle(Color.accentColor)
                                 }
                             }
                             .disabled(model.busy)

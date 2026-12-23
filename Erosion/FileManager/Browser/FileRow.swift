@@ -55,9 +55,10 @@ struct FileRow: View {
             } else {
                 NavigationLink(destination: FileBrowserView(path: file.destURL, shouldGrant: true)) {
                     HStack(spacing: isSolariumUI() ? 12 : 10) {
-                        Image(systemName: "arrow.up.right.circle")
-                            .frame(width: 20, alignment: .center)
-                            .foregroundStyle(file.hidden ? .secondary : .primary)
+                        Image(systemName: "arrow.up.right.square.fill")
+                            .font(.system(size: 17, weight: .medium))
+                            .frame(width: 22, alignment: .center)
+                            .foregroundStyle(Color.blue.opacity(file.hidden ? 0.5 : 1.0))
                         
                         Text(file.name)
                             .foregroundStyle(file.hidden ? .secondary : .primary)
@@ -69,6 +70,8 @@ struct FileRow: View {
                             showInfo.toggle()
                         } label: {
                             Image(systemName: "info.circle")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -268,11 +271,45 @@ struct FileRow: View {
         }
     }
 
+    private var fileIconSpec: (symbol: String, tint: Color) {
+        if file.type == .symlink {
+            return ("arrow.up.right.square.fill", .blue)
+        }
+        let ext = file.fileURL.pathExtension.lowercased()
+        if file.isZipArchive || ["zip", "ipa", "tipa", "tar", "gz", "bz2", "xz", "7z", "tendies", "passthm"].contains(ext) {
+            return ("doc.zipper", .brown)
+        }
+        switch ext {
+        case "plist", "strings", "loctable", "entitlements", "mobileprovision", "xml":
+            return ("list.bullet.rectangle.fill", .indigo)
+        case "sqlite", "sqlite3", "db", "plsql", "sqlitedb", "wal", "shm":
+            return ("cylinder.split.1x2.fill", .teal)
+        case "png", "jpg", "jpeg", "heic", "heif", "webp", "gif", "bmp", "tiff", "svg", "icns", "car":
+            return ("photo.fill", .pink)
+        case "m4a", "mp3", "wav", "caf", "aac", "flac", "ogg", "m4r", "aiff":
+            return ("waveform", .orange)
+        case "mp4", "mov", "m4v", "caml":
+            return ("film.fill", .purple)
+        case "json", "yaml", "yml", "toml", "ini", "conf", "cfg":
+            return ("curlybraces", .cyan)
+        case "txt", "md", "log", "ips", "crash", "csv", "sh", "py", "swift", "js", "html", "css":
+            return ("doc.text.fill", .secondary)
+        case "dylib", "so", "o", "a", "bin":
+            return ("terminal.fill", .mint)
+        case "pdf":
+            return ("doc.richtext.fill", .red)
+        default:
+            return ("doc.fill", .secondary)
+        }
+    }
+
     private var normalFileRowContent: some View {
-        HStack(spacing: isSolariumUI() ? 12 : 10) {
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
-                .frame(width: 20, alignment: .center)
-                .foregroundStyle(file.hidden ? .secondary : .primary)
+        let icon = fileIconSpec
+        return HStack(spacing: isSolariumUI() ? 12 : 10) {
+            Image(systemName: icon.symbol)
+                .font(.system(size: 17, weight: .medium))
+                .frame(width: 22, alignment: .center)
+                .foregroundStyle(icon.tint.opacity(file.hidden ? 0.5 : 1.0))
             
             VStack(alignment: .leading) {
                 Text(file.name)
@@ -297,6 +334,8 @@ struct FileRow: View {
                 showInfo.toggle()
             } label: {
                 Image(systemName: "info.circle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
         }
@@ -304,15 +343,17 @@ struct FileRow: View {
     }
 
     private var selectionRowContent: some View {
-        HStack(spacing: isSolariumUI() ? 12 : 10) {
+        let icon = fileIconSpec
+        return HStack(spacing: isSolariumUI() ? 12 : 10) {
             Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
                 .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
                 .frame(width: 24, alignment: .center)
 
-            Image(systemName: file.type == .symlink ? "arrow.up.right.circle" : (file.isZipArchive ? "doc.zipper" : "doc"))
-                .frame(width: 20, alignment: .center)
-                .foregroundStyle(file.hidden ? .secondary : .primary)
+            Image(systemName: icon.symbol)
+                .font(.system(size: 17, weight: .medium))
+                .frame(width: 22, alignment: .center)
+                .foregroundStyle(icon.tint.opacity(file.hidden ? 0.5 : 1.0))
             
             VStack(alignment: .leading) {
                 Text(file.name)

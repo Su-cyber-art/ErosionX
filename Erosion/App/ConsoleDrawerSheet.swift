@@ -24,6 +24,13 @@ struct ConsoleDrawerSheet: View {
     }
 
     @State private var channel: LogChannel = .core
+    @State private var errorsOnly = false
+
+    private static let diagnosticKeywords: [String] = [
+        "error", "fail", "warn", "denied", "fatal", "panic",
+        "❌", "⚠️", "[!]", "[err]",
+        "失败", "错误", "拒绝", "异常", "警告", "拦截"
+    ]
 
     private var currentRoute: GXAccessRoute {
         GXAccessRoute(rawValue: selectedRouteRaw) ?? .auto
@@ -38,6 +45,22 @@ struct ConsoleDrawerSheet: View {
         }
     }
 
+    private var issueLines: [String] {
+        guard !isActiveLogEmpty else { return [] }
+        return activeLogText
+            .components(separatedBy: .newlines)
+            .filter { line in
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty else { return false }
+                let lower = trimmed.lowercased()
+                return Self.diagnosticKeywords.contains { lower.contains($0) }
+            }
+    }
+
+    private var displayedLogText: String {
+        errorsOnly ? issueLines.joined(separator: "\n") : activeLogText
+    }
+
     private var isActiveLogEmpty: Bool {
         activeLogText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -48,11 +71,7 @@ struct ConsoleDrawerSheet: View {
                 // Compact Environment & Quick Action Header Card
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 10) {
-                        Image(systemName: "bolt.shield.fill")
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 32, height: 32)
-                            .background(Color.blue.gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        ToolIcon(symbol: "bolt.shield.fill", tint: Color.accentColor)
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(wq.effectiveRouteSummary(
@@ -91,11 +110,33 @@ struct ConsoleDrawerSheet: View {
                 )
                 .padding(.horizontal, 16)
 
-                Picker(Bi("日志通道", "Log Channel"), selection: $channel) {
-                    Text(Bi("核心运行日志", "Core Terminal")).tag(LogChannel.core)
-                    Text(Bi("美化与偏好流水", "Tweaks Session")).tag(LogChannel.tweaks)
+                HStack(spacing: 8) {
+                    Picker(Bi("日志通道", "Log Channel"), selection: $channel) {
+                        Text(Bi("核心运行日志", "Core Terminal")).tag(LogChannel.core)
+                        Text(Bi("美化与偏好流水", "Tweaks Session")).tag(LogChannel.tweaks)
+                    }
+                    .pickerStyle(.segmented)
+
+                    Button {
+                        Haptic.shared.play(.soft)
+                        errorsOnly.toggle()
+                    } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: errorsOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                            Text(issueLines.isEmpty ? Bi("仅异常", "Issues") : Bi("异常 \(issueLines.count)", "Issues \(issueLines.count)"))
+                                .lineLimit(1)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(
+                            errorsOnly ? Color.orange.opacity(0.2) : Color(.secondarySystemGroupedBackground),
+                            in: Capsule()
+                        )
+                        .foregroundStyle(errorsOnly ? Color.orange : Color.secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
 
                 // Monospaced Native Console Platter
@@ -108,8 +149,17 @@ struct ConsoleDrawerSheet: View {
                                     .foregroundStyle(.secondary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(14)
+                            } else if errorsOnly && issueLines.isEmpty {
+                                Label(
+                                    Bi("当前日志无警告或错误记录。", "No warnings or errors in current log."),
+                                    systemImage: "checkmark.circle.fill"
+                                )
+                                .font(.caption)
+                                .foregroundStyle(.green)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14)
                             } else {
-                                Text(activeLogText)
+                                Text(displayedLogText)
                                     .font(.system(size: 11, weight: .regular, design: .monospaced))
                                     .textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading)
