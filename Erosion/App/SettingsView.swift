@@ -83,8 +83,8 @@ struct SettingsView: View {
                     HeaderLabel("关于", symbol: "info.circle")
                 } footer: {
                     Text(Bi(
-                        "ErosionX · 四合一融合 Erosion-CN 安全加固、GestaltX v1.2.4、Facet v0.2.6 与原版 Erosion 最新特性（支持 iOS 26.0 – 27.4 Beta）",
-                        "ErosionX · All-in-one fusion of Erosion-CN safeguards, GestaltX v1.2.4, Facet v0.2.6 & upstream Erosion updates (iOS 26.0 – 27.4 Beta)"
+                        "ErosionX · 五合一融合 Erosion-CN 安全加固、GestaltX v1.2.4、Facet v0.2.6、BattLab v0.1.2 与原版 Erosion 最新特性（支持 iOS 26.0 – 27.4 Beta）",
+                        "ErosionX · All-in-one fusion of Erosion-CN safeguards, GestaltX v1.2.4, Facet v0.2.6, BattLab v0.1.2 & upstream Erosion updates (iOS 26.0 – 27.4 Beta)"
                     ))
                 }
 
@@ -107,6 +107,7 @@ struct SettingsView: View {
                     LinkCreditCell(name: "Kianuni — Erosion-CN", description: Bi("防白苹果原位写入、动态偏移解析、双金库备份、去广告与跨容器诊断基座", "Bootloop-safe in-place MobileGestalt engine, dual-vault backup & cross-container toolbox"), url: "https://github.com/Kianuni/Erosion-CN")
                     LinkCreditCell(name: "huamidev — GestaltX", description: Bi("Splork 路由、LiveContainer 保护、沙盒令牌、视频壁纸、启动图与音频库", "Splork route, LiveContainer protection, Sandbox Token, video wallpapers, launch images & audio"), url: "https://github.com/huami1314/GestaltX")
                     LinkCreditCell(name: "huamidev — Facet", description: Bi("钱包卡面、状态栏覆盖、液态玻璃、通话录音静音、AirDrop 永久开放、手表跨版配对、图标角标与 cfprefsd 安全偏好引擎", "Wallet card face, Status Bar, Liquid Glass, call tone silence, AirDrop, Watch pairing, icons/badges & cfprefsd PlistStore"), url: "https://github.com/huami1314/Facet")
+                    LinkCreditCell(name: "huamidev — BattLab", description: Bi("纯只读 Analytics 电池遥测、45 天容量与电量区间趋势图、15 档电芯内阻分布与原装换芯验机审计", "Read-only Analytics battery lab, 45-day trend charts, 15-bucket Ra impedance & authenticity audit"), url: "https://github.com/huami1314/BattLab")
                     LinkCreditCell(name: "lostfnm & huami1314 — hotd0g / Splork", description: Bi("iOS 26.0 – 27.4 Beta 沙盒书签解析逃逸与单组竞态路由", "iOS 26.0 – 27.4 Beta VoiceShortcuts bookmark sandbox route"), url: "https://github.com/huami1314/splork")
                     LinkCreditCell(name: "YangJiiii & rooootdev — blobswap", description: Bi("跨 Bundle ID 沙盒扩展令牌签发与传递机制", "Cross-bundle sandbox extension token helper"), url: "https://github.com/YangJiiii/blobswap")
                     LinkCreditCell(name: "LinkPass888 — AirBeep", description: Bi("通话录音披露提示音静音路径与静音音频资产", "Call recording disclosure tone silence paths & assets"), url: "https://github.com/LinkPass888/AirBeep")

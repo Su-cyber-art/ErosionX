@@ -3,7 +3,7 @@
   <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img src="./PreviewIcon.png" alt="App Icon" width="150"></a>
   <br>
   <h1>ErosionX</h1>
-  <p>四合一融合 <a href="https://github.com/Kianuni/Erosion-CN">Erosion-CN</a> 防白苹果加固基座、<a href="https://github.com/huami1314/GestaltX">GestaltX v1.2.4</a>、<a href="https://github.com/huami1314/Facet">Facet v0.2.6</a> 与 <a href="https://github.com/jailbreakdotparty/Erosion">原版 Erosion</a> 最新特性的 iOS / iPadOS 全能工具箱（中英双语）</p>
+  <p>五合一融合 <a href="https://github.com/Kianuni/Erosion-CN">Erosion-CN</a> 防白苹果加固基座、<a href="https://github.com/huami1314/GestaltX">GestaltX v1.2.4</a>、<a href="https://github.com/huami1314/Facet">Facet v0.2.6</a>、<a href="https://github.com/huami1314/BattLab">BattLab v0.1.2</a> 与 <a href="https://github.com/jailbreakdotparty/Erosion">原版 Erosion</a> 最新特性的 iOS / iPadOS 全能工具箱（中英双语）</p>
   <p>完整支持 <strong>iOS / iPadOS 26.0 – 27.3.1 / 27.4 Beta</strong> 与 <strong>TrollStore</strong>（内置 <code>splork</code> + <code>worse_query</code> + <code>blobswap</code> 统一沙盒路由与 LiveContainer 证书保护）。</p>
   <p>
     <a href="https://github.com/Su-cyber-art/ErosionX/releases/latest"><img alt="GitHub Releases" src="https://img.shields.io/github/v/release/Su-cyber-art/ErosionX?style=flat-square&color=CF7D46&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC"></a>

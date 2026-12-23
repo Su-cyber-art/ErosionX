@@ -429,10 +429,10 @@ enum TweakCatalog {
                 category: .diagnostics,
                 symbol: "battery.100percent.bolt",
                 tint: .green,
-                title: Bi("电池寿命与温控统计", "Battery & Thermal Telemetry"),
-                shortTitle: Bi("电池与温控", "Battery"),
-                subtitle: Bi("读取底层电池真实循环、最大容量、充放电功率与温控曲线", "Hardware battery cycles, raw capacity, wattage & thermal logs"),
-                keywords: "battery power thermal 电池 寿命 健康 温控 功耗"
+                title: Bi("电池实验室与温控遥测", "Battery Lab & Thermals"),
+                shortTitle: Bi("电池实验室", "Battery Lab"),
+                subtitle: Bi("防改区物理容量校准、45 天衰减曲线、15 档内阻、原装验机与实时功耗", "Region-calibrated health, 45d charts, Ra resistance, checkup & live wattage"),
+                keywords: "battery battlab ra qmax power thermal 电池 寿命 健康 内阻 验机 温控 功耗"
             ),
             TweakItemSpec(
                 id: .crashDiagnostics,

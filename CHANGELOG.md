@@ -3,6 +3,15 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.2.0 (Build 6) — 2026-12-23
+
+1. **合入 [huami1314 / BattLab v0.1.2](https://github.com/huami1314/BattLab) 并升级为双引擎「电池实验室与温控遥测」**：
+   - 并行只读解析近 45 天 `/var/mobile/Library/Logs/CrashReporter/Analytics-20*.ips` 日志，新增原生 Swift `Charts` 满充衰减趋势线、每日充放电区间图、R1–R13 电芯极化内阻（`Ra Table`）柱状图、原装换芯/展示机/意外关机/安全事件四项验机审计与一生累计极值，同时联动 `CurrentPowerlog.PLSQL` 实时电压电流功率与芯片热状态（并修复原版 `BattLab` 4 处破损图标字符串）；
+2. **独创「防改区四重物理真值容量校准引擎」**：
+   - 针对 iPhone 17 Pro / Pro Max / Air 与 iPhone 18 Pro / Pro Max 等「有卡槽版 vs 美版纯 eSIM 无卡槽大电池版」存在物理容量差异的机型，综合 **BMS 硬件直读 + 双金库原厂地区/监管型号穿透 + 主板/WAPI 硬件特征位 + 电芯历史峰值（`MaximumQmax / MaximumFCC`）聚类 + 手动规格切换器**，彻底消除国行改美版 `LL/A` 后电池健康度被低估 `4%–6%` 的问题。
+
+---
+
 ## ErosionX v1.1.2 (Build 5) — 2026-12-23
 
 1. **极简双 Tab 信息架构重构 + 原生半屏可拉起终端抽屉（方案 A）**：
