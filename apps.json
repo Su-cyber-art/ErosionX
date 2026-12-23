@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.2.0",
-      "buildVersion": "6",
-      "versionDate": "2026-12-23T01:43:08Z",
-      "versionDescription": "## ErosionX v1.2.0 (Build 6) — 双引擎电池实验室（BattLab）与防改区四重物理容量校准\n\n### 新增功能与核心升级\n1. **全量集成 [huami1314 / BattLab v0.1.2](https://github.com/huami1314/BattLab) 并与实时 Powerlog 合二为一（纯只读 · 零风险）**：\n   - **近 45 天电池趋势与 15 档内阻图表（Apple 原生 Swift `Charts`）**：自动并行扫描 `/var/mobile/Library/Logs/CrashReporter/Analytics-20*.ips` 日志，绘制满充容量衰减曲线、每日电量使用区间图与 R1–R13 分电量档位电芯极化内阻（`Ra Table`, `mΩ`）柱状图；\n   - **原装验机与安全四项审计**：直接核验电芯序列号是否更换（`BatterySerialChanged`）、历史意外关机降频计数（`LifetimeUPOCount`）、商场展示机高电驻留天数（`KioskModeHighSocDays`）及 19 项电芯安全事件计数；\n   - **双引擎同屏联动**：同时保留 `CurrentPowerlog.PLSQL` APFS `clonefile()` 快照实时电压、电流、整机瞬时充放电功率（`W`）与芯片实时热状态（`ThermalState`），支持手动导入外部 `.ips` 日志与一键导出完整 JSON 报告。\n2. **独创「防改区四重物理真值容量校准引擎」（彻底解决国行改美版 `LL/A` 后电池健康度被低估问题）**：\n   - 针对 iPhone 17 Pro / Pro Max / Air 与 iPhone 18 Pro / Pro Max 等「有实体卡槽版 vs 美版纯 eSIM 无卡槽大电池版」存在 `113–265 mAh` 物理电芯容量差异的机型：\n     1. 优先直读 BMS 电量计芯片硬件 `DesignCapacity`；\n     2. 自动穿透当前 `LL/A` 改区伪装，从 `ErosionX` **双金库原厂备份 + 内核 `uname()` + 主板/WAPI 硬件特征位**锁定本机真实的出厂物理卡槽电芯规格（消除改区后约 `4%–6%` 的健康度误扣）；\n     3. 若装机前已被第三方工具改区且无原厂备份，自动通过电芯一生最高化学容量（`MaximumQmax / MaximumFCC`）物理峰值聚类识别真实电芯规格，并在右上角提供 **「自动物理校准 / 有卡槽规格 / 纯 eSIM 规格 / 自定义 mAh」** 手动切换兜底；\n     4. 同屏并列展示 **「真实峰值保持率（相对自身最高满充，与地区无关）」** 与 **「原厂基准健康度（防改区校准不封顶 100%）」**。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.2.0/ErosionX_v1.2.0_Bilingual.ipa",
-      "size": 8861911,
+      "version": "1.3.0",
+      "buildVersion": "7",
+      "versionDate": "2026-12-23T03:00:11Z",
+      "versionDescription": "## ErosionX v1.3.0 (Build 7) — 全应用 Apple 原生视觉与交互统一升级\n\n### 核心更新亮点 / Highlights\n\n1. **全新模块化「主页」工作台 (`Erosion/Home/*`)**\n   - **设备状态卡 (`DeviceStatusCard`)**：实时展示机型、系统版本与异常环境预警（待还原 APFS 暂存存档、LiveContainer 证书容器提示、iOS 27.3+ 路由提醒），点击一键打开运行终端。\n   - **四列常用功能与六大原生分区**：支持添加、移除、长按拖动排序与一键展开全部 30 项功能，全面采用原生 `List(.insetGrouped)` + `.listSectionSpacing(18)` 与连续曲率圆角 `ToolIcon` 图标体系。\n2. **「文件」页重构、路径直达搜索与目录面包屑 (`FMRootView` / `FileBrowserView`)**\n   - 文件首页对齐主页 `ToolIcon` 圆角图标 + 路径副标题，顶部原生搜索栏同时支持目录筛选与输入 `/var/...` 绝对路径一键直达。\n   - 目录浏览页顶部新增横向可点击路径面包屑导航栏与一键复制路径按钮，并为文件夹与 Plist / SQLite / 图片 / 音频 / 视频 / 压缩包 / 动态库 / 符号链接提供语义化着色图标。\n3. **全局铜橙色 (`#CF7D46`) 品牌强调色大一统**\n   - 统一 `ButtonStyles`、`ConsoleDrawerSheet`、`PendingApplyBar` 及多处 `Facet` 页面的主操作色与胶囊徽标为铜橙品牌色。\n4. **`MobileGestalt` 清爽分层子页面 (`GestaltView` / `GestaltSubPages`)**\n   - 主页聚焦机型与双金库状态总览、地区与 Apple 智能、国行通信、常用硬件与影像增强；将 14 项「实验性硬件槽位」、「机型身份与屏幕子类型」及「设置面板与自定义键值」收纳为带实时状态角标的原生二级页面。\n5. **设置页应用名片与开源致谢二级页 (`SettingsView`)**\n   - 新增居中应用名片头部与 `ToolIcon` 设置行，并将 21 项上游融合基座、研究者与社区致谢独立收纳至二级页面。\n6. **电池实验室原生分组列表与终端异常筛选 (`PowerTelemetryView` / `ConsoleDrawerSheet`)**\n   - 电池实验室迁移至 Apple 原生 `List(.insetGrouped)` 列表风格，运行终端抽屉新增「仅异常」告警与错误快速筛选胶囊。\n7. **全站统一备份与恢复中心 (`BackupsView`)**\n   - 一屏统筹 `MobileGestalt` 跨卸载原厂双金库、`APFS` 零空间应用存档暂存舱、各容器 `.bak` 原位备份入口（启动图、通知音效、锁屏密码盘）与全部 `Facet` 原位备份。\n\n### 兼容性与侧载说明 / Compatibility & Sideloading\n- **支持系统**：`iOS / iPadOS 26.0 – 27.4 Beta`（双路由 `splork` + `worse_query` + `blobswap` 沙盒令牌）\n- **Bundle ID**：`com.altion.ErosionX`（单主应用 Target，保留 `group.com.altion.ErosionX` 权限，个人免费 Apple ID 自签仅消耗 **1 个** App ID 配额；推荐 SideStore / AltStore / Impactor / Feather / LiveContainer）",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.3.0/ErosionX_v1.3.0_Bilingual.ipa",
+      "size": 8959595,
       "versions": [
+        {
+          "version": "1.3.0",
+          "buildVersion": "7",
+          "date": "2026-12-23T03:00:11Z",
+          "localizedDescription": "## ErosionX v1.3.0 (Build 7) — 全应用 Apple 原生视觉与交互统一升级\n\n### 核心更新亮点 / Highlights\n\n1. **全新模块化「主页」工作台 (`Erosion/Home/*`)**\n   - **设备状态卡 (`DeviceStatusCard`)**：实时展示机型、系统版本与异常环境预警（待还原 APFS 暂存存档、LiveContainer 证书容器提示、iOS 27.3+ 路由提醒），点击一键打开运行终端。\n   - **四列常用功能与六大原生分区**：支持添加、移除、长按拖动排序与一键展开全部 30 项功能，全面采用原生 `List(.insetGrouped)` + `.listSectionSpacing(18)` 与连续曲率圆角 `ToolIcon` 图标体系。\n2. **「文件」页重构、路径直达搜索与目录面包屑 (`FMRootView` / `FileBrowserView`)**\n   - 文件首页对齐主页 `ToolIcon` 圆角图标 + 路径副标题，顶部原生搜索栏同时支持目录筛选与输入 `/var/...` 绝对路径一键直达。\n   - 目录浏览页顶部新增横向可点击路径面包屑导航栏与一键复制路径按钮，并为文件夹与 Plist / SQLite / 图片 / 音频 / 视频 / 压缩包 / 动态库 / 符号链接提供语义化着色图标。\n3. **全局铜橙色 (`#CF7D46`) 品牌强调色大一统**\n   - 统一 `ButtonStyles`、`ConsoleDrawerSheet`、`PendingApplyBar` 及多处 `Facet` 页面的主操作色与胶囊徽标为铜橙品牌色。\n4. **`MobileGestalt` 清爽分层子页面 (`GestaltView` / `GestaltSubPages`)**\n   - 主页聚焦机型与双金库状态总览、地区与 Apple 智能、国行通信、常用硬件与影像增强；将 14 项「实验性硬件槽位」、「机型身份与屏幕子类型」及「设置面板与自定义键值」收纳为带实时状态角标的原生二级页面。\n5. **设置页应用名片与开源致谢二级页 (`SettingsView`)**\n   - 新增居中应用名片头部与 `ToolIcon` 设置行，并将 21 项上游融合基座、研究者与社区致谢独立收纳至二级页面。\n6. **电池实验室原生分组列表与终端异常筛选 (`PowerTelemetryView` / `ConsoleDrawerSheet`)**\n   - 电池实验室迁移至 Apple 原生 `List(.insetGrouped)` 列表风格，运行终端抽屉新增「仅异常」告警与错误快速筛选胶囊。\n7. **全站统一备份与恢复中心 (`BackupsView`)**\n   - 一屏统筹 `MobileGestalt` 跨卸载原厂双金库、`APFS` 零空间应用存档暂存舱、各容器 `.bak` 原位备份入口（启动图、通知音效、锁屏密码盘）与全部 `Facet` 原位备份。\n\n### 兼容性与侧载说明 / Compatibility & Sideloading\n- **支持系统**：`iOS / iPadOS 26.0 – 27.4 Beta`（双路由 `splork` + `worse_query` + `blobswap` 沙盒令牌）\n- **Bundle ID**：`com.altion.ErosionX`（单主应用 Target，保留 `group.com.altion.ErosionX` 权限，个人免费 Apple ID 自签仅消耗 **1 个** App ID 配额；推荐 SideStore / AltStore / Impactor / Feather / LiveContainer）",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.3.0/ErosionX_v1.3.0_Bilingual.ipa",
+          "size": 8959595,
+          "sha256": "066c25e4f967da05a04b62109e2e031b32dd0fd17b682fd709aa978c446cd138",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.2.0",
           "buildVersion": "6",
