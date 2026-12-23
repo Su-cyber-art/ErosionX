@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.1.2",
-      "buildVersion": "5",
-      "versionDate": "2026-12-23T00:04:03Z",
-      "versionDescription": "## ErosionX v1.1.2 (Build 5) — 极简双 Tab 首页与原生半屏终端抽屉\n\n### 信息架构与交互升级\n- **功能工作台正式升格为首屏【主页】（极简对称双 Tab：`主页` | `文件`）**：\n  - 启动应用第一眼即直达「常用直达磁贴 + 6 大功能分区卡片 + 原生全局搜索」，彻底取消启动先看半屏黑底日志框的历史调试布局。\n  - 首屏状态告警改为**按需浮现**（仅在存在待还原存档、LiveContainer 缺少可用组或误选已修补路由时提醒），日常正常状态下 **0 占屏干扰**。\n- **全新 iOS 原生半屏/全屏运行终端抽屉（`ConsoleDrawerSheet`）**：\n  - 在「主页」与「文件」导航栏右上角（以及「文件」页底部状态胶囊）点击 `>_` 即可用原生半屏抽屉（`.presentationDetents([.medium, .large])`）拉起终端，边操作边看实时输出；\n  - 抽屉内统一整合 **「核心运行日志」** 与 **「美化与偏好流水」** 双分段切换、当前激活沙盒路由与设备系统摘要、快捷 **「注销 (Respring)」** 按钮及复制/分享/清空菜单。\n- **防误触安全收纳**：将低频高危的「一键恢复原机出厂参数」安全移入右上角「设置 → 设备操作与原厂恢复」分区。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.2/ErosionX_v1.1.2_Bilingual.ipa",
-      "size": 8741313,
+      "version": "1.2.0",
+      "buildVersion": "6",
+      "versionDate": "2026-12-23T01:43:08Z",
+      "versionDescription": "## ErosionX v1.2.0 (Build 6) — 双引擎电池实验室（BattLab）与防改区四重物理容量校准\n\n### 新增功能与核心升级\n1. **全量集成 [huami1314 / BattLab v0.1.2](https://github.com/huami1314/BattLab) 并与实时 Powerlog 合二为一（纯只读 · 零风险）**：\n   - **近 45 天电池趋势与 15 档内阻图表（Apple 原生 Swift `Charts`）**：自动并行扫描 `/var/mobile/Library/Logs/CrashReporter/Analytics-20*.ips` 日志，绘制满充容量衰减曲线、每日电量使用区间图与 R1–R13 分电量档位电芯极化内阻（`Ra Table`, `mΩ`）柱状图；\n   - **原装验机与安全四项审计**：直接核验电芯序列号是否更换（`BatterySerialChanged`）、历史意外关机降频计数（`LifetimeUPOCount`）、商场展示机高电驻留天数（`KioskModeHighSocDays`）及 19 项电芯安全事件计数；\n   - **双引擎同屏联动**：同时保留 `CurrentPowerlog.PLSQL` APFS `clonefile()` 快照实时电压、电流、整机瞬时充放电功率（`W`）与芯片实时热状态（`ThermalState`），支持手动导入外部 `.ips` 日志与一键导出完整 JSON 报告。\n2. **独创「防改区四重物理真值容量校准引擎」（彻底解决国行改美版 `LL/A` 后电池健康度被低估问题）**：\n   - 针对 iPhone 17 Pro / Pro Max / Air 与 iPhone 18 Pro / Pro Max 等「有实体卡槽版 vs 美版纯 eSIM 无卡槽大电池版」存在 `113–265 mAh` 物理电芯容量差异的机型：\n     1. 优先直读 BMS 电量计芯片硬件 `DesignCapacity`；\n     2. 自动穿透当前 `LL/A` 改区伪装，从 `ErosionX` **双金库原厂备份 + 内核 `uname()` + 主板/WAPI 硬件特征位**锁定本机真实的出厂物理卡槽电芯规格（消除改区后约 `4%–6%` 的健康度误扣）；\n     3. 若装机前已被第三方工具改区且无原厂备份，自动通过电芯一生最高化学容量（`MaximumQmax / MaximumFCC`）物理峰值聚类识别真实电芯规格，并在右上角提供 **「自动物理校准 / 有卡槽规格 / 纯 eSIM 规格 / 自定义 mAh」** 手动切换兜底；\n     4. 同屏并列展示 **「真实峰值保持率（相对自身最高满充，与地区无关）」** 与 **「原厂基准健康度（防改区校准不封顶 100%）」**。",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.2.0/ErosionX_v1.2.0_Bilingual.ipa",
+      "size": 8861911,
       "versions": [
+        {
+          "version": "1.2.0",
+          "buildVersion": "6",
+          "date": "2026-12-23T01:43:08Z",
+          "localizedDescription": "## ErosionX v1.2.0 (Build 6) — 双引擎电池实验室（BattLab）与防改区四重物理容量校准\n\n### 新增功能与核心升级\n1. **全量集成 [huami1314 / BattLab v0.1.2](https://github.com/huami1314/BattLab) 并与实时 Powerlog 合二为一（纯只读 · 零风险）**：\n   - **近 45 天电池趋势与 15 档内阻图表（Apple 原生 Swift `Charts`）**：自动并行扫描 `/var/mobile/Library/Logs/CrashReporter/Analytics-20*.ips` 日志，绘制满充容量衰减曲线、每日电量使用区间图与 R1–R13 分电量档位电芯极化内阻（`Ra Table`, `mΩ`）柱状图；\n   - **原装验机与安全四项审计**：直接核验电芯序列号是否更换（`BatterySerialChanged`）、历史意外关机降频计数（`LifetimeUPOCount`）、商场展示机高电驻留天数（`KioskModeHighSocDays`）及 19 项电芯安全事件计数；\n   - **双引擎同屏联动**：同时保留 `CurrentPowerlog.PLSQL` APFS `clonefile()` 快照实时电压、电流、整机瞬时充放电功率（`W`）与芯片实时热状态（`ThermalState`），支持手动导入外部 `.ips` 日志与一键导出完整 JSON 报告。\n2. **独创「防改区四重物理真值容量校准引擎」（彻底解决国行改美版 `LL/A` 后电池健康度被低估问题）**：\n   - 针对 iPhone 17 Pro / Pro Max / Air 与 iPhone 18 Pro / Pro Max 等「有实体卡槽版 vs 美版纯 eSIM 无卡槽大电池版」存在 `113–265 mAh` 物理电芯容量差异的机型：\n     1. 优先直读 BMS 电量计芯片硬件 `DesignCapacity`；\n     2. 自动穿透当前 `LL/A` 改区伪装，从 `ErosionX` **双金库原厂备份 + 内核 `uname()` + 主板/WAPI 硬件特征位**锁定本机真实的出厂物理卡槽电芯规格（消除改区后约 `4%–6%` 的健康度误扣）；\n     3. 若装机前已被第三方工具改区且无原厂备份，自动通过电芯一生最高化学容量（`MaximumQmax / MaximumFCC`）物理峰值聚类识别真实电芯规格，并在右上角提供 **「自动物理校准 / 有卡槽规格 / 纯 eSIM 规格 / 自定义 mAh」** 手动切换兜底；\n     4. 同屏并列展示 **「真实峰值保持率（相对自身最高满充，与地区无关）」** 与 **「原厂基准健康度（防改区校准不封顶 100%）」**。",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.2.0/ErosionX_v1.2.0_Bilingual.ipa",
+          "size": 8861911,
+          "sha256": "003fb72005bd6b44fd5ac377e55ef12024ad5404a3f47497aa95f6e0df1f2040",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.1.2",
           "buildVersion": "5",
