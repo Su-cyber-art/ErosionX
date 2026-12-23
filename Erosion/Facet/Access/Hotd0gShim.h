@@ -58,6 +58,11 @@ NSDictionary<NSString *, id> *hd_connect(void);
 HD_SWIFT_NONISOLATED
 NSDictionary<NSString *, id> *hd_grant_path(NSString *path);
 
+/// Returns YES when `path` (or one of its ancestor directories) is already
+/// covered by a live granted sandbox extension in this process.
+HD_SWIFT_NONISOLATED
+BOOL hd_has_granted_coverage(NSString *path);
+
 /// Grants sandbox access to `path` through the PhotosFileProvider traversal
 /// route (needed for `/private/var/mobile/Container*` and `/private/var/mobile/Media`,
 /// where plain bookmark creation is rejected by the sandbox).

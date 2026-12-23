@@ -655,12 +655,76 @@ static BOOL ResolveOnceTimeout(NSData *bookmark, NSString **outURL, NSData **out
     return ResolveOnceTimeoutOnProxy(gProxy, bookmark, outURL, outScope, outError, timeout);
 }
 
+#pragma mark - grant & token deduplication cache
+
+static NSMutableSet<NSString *> *gGranted = nil;
+static NSMutableDictionary<NSData *, NSNumber *> *gConsumedScopes = nil;
+
+static NSLock *GrantedLock(void) {
+    static NSLock *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ lock = [NSLock new]; });
+    return lock;
+}
+
+static void MarkGranted(NSString *directory, BOOL granted) {
+    if (!directory.length) return;
+    NSLock *lock = GrantedLock();
+    [lock lock];
+    if (!gGranted) gGranted = [NSMutableSet set];
+    if (granted) [gGranted addObject:directory];
+    else [gGranted removeObject:directory];
+    [lock unlock];
+}
+
+static NSString *GrantedAncestorFor(NSString *canonical) {
+    if (!canonical.length) return nil;
+    NSLock *lock = GrantedLock();
+    [lock lock];
+    NSArray<NSString *> *roots = gGranted ? [gGranted allObjects] : @[];
+    [lock unlock];
+
+    for (NSString *root in roots) {
+        if (!root.length) continue;
+        BOOL matches = [canonical isEqualToString:root]
+            || [root isEqualToString:@"/"]
+            || [canonical hasPrefix:[root stringByAppendingString:@"/"]];
+        if (!matches) continue;
+        const char *rep = root.fileSystemRepresentation;
+        if (rep && access(rep, R_OK) == 0) {
+            return root;
+        } else {
+            MarkGranted(root, NO);
+        }
+    }
+    return nil;
+}
+
+BOOL hd_has_granted_coverage(NSString *path) {
+    if (!path.length) return NO;
+    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    return GrantedAncestorFor(canonical) != nil;
+}
+
 static int64_t ConsumeScope(NSData *scope) {
     if (!scope.length) return -1;
+    NSLock *lock = GrantedLock();
+    [lock lock];
+    if (!gConsumedScopes) gConsumedScopes = [NSMutableDictionary dictionary];
+    NSNumber *cached = gConsumedScopes[scope];
+    [lock unlock];
+    if (cached) return cached.longLongValue;
+
     NSMutableData *token = [scope mutableCopy];
     char nul = 0;
     [token appendBytes:&nul length:1];
-    return sandbox_extension_consume((const char *)token.bytes);
+    int64_t handle = sandbox_extension_consume((const char *)token.bytes);
+    if (handle >= 0) {
+        [lock lock];
+        gConsumedScopes[[scope copy]] = @(handle);
+        [lock unlock];
+    }
+    return handle;
 }
 
 static NSData *BookmarkFor(NSString *path, NSString **outError) {
@@ -1026,10 +1090,33 @@ static NSDictionary *hd_bookmark_grant(NSString *path) {
               @"handle": @(handle) };
 }
 
+static NSDictionary *RecordSuccessfulGrant(NSDictionary *grant, NSString *canonical) {
+    if (![grant[@"ok"] boolValue]) return grant;
+    NSString *resolvedRaw = [grant[@"path"] isKindOfClass:[NSString class]] ? grant[@"path"] : @"";
+    NSString *resolved = resolvedRaw.length ? NormalizedPrivatePath([resolvedRaw stringByStandardizingPath]) : @"";
+    if (resolved.length) {
+        MarkGranted(resolved, YES);
+    }
+    const char *rep = canonical.fileSystemRepresentation;
+    if (canonical.length && rep && access(rep, R_OK) == 0) {
+        MarkGranted(canonical, YES);
+    }
+    return grant;
+}
+
 NSDictionary *hd_grant_path(NSString *path) {
     if (!path.length) {
         return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
     }
+    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
+    if (!canonical.length) {
+        return @{ @"ok": @NO, @"stage": @"path", @"detail": @"empty path" };
+    }
+    NSString *coveredBy = GrantedAncestorFor(canonical);
+    if (coveredBy) {
+        return @{ @"ok": @YES, @"stage": @"done", @"path": coveredBy, @"cached": @YES };
+    }
+
     // Reuses a live connection and reconnects after an interruption.
     NSDictionary *connection = hd_connect();
     if (![connection[@"ok"] boolValue]) return connection;
@@ -1038,79 +1125,60 @@ NSDictionary *hd_grant_path(NSString *path) {
                   @"detail": @"the XPC connection was interrupted" };
     }
 
-    NSString *canonical = NormalizedPrivatePath([path stringByStandardizingPath]);
-    L(@"grant: %@", canonical);
     if ([canonical isEqualToString:@"/private/var/mobile/Library"] ||
         [canonical hasPrefix:@"/private/var/mobile/Library/"]) {
-        NSDictionary *grant = hd_fid_grant(canonical);
-        // FileProvider refuses hidden items such as .facet-backups (EPERM);
-        // the Library token covers every descendant, so fall back to it.
-        if (![grant[@"ok"] boolValue] && !ConnectionLost() &&
-            ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
-            L(@"grant %@ failed (%@), falling back to Library", canonical, grant[@"detail"]);
-            grant = hd_fid_grant(@"/private/var/mobile/Library");
+        // Coalesce all /private/var/mobile/Library/* requests to a single root
+        // Library grant first: 1 kernel handle covers every SpringBoard, FrontBoard,
+        // CallServices, Preferences, Passes, and hidden .facet-* descendant.
+        L(@"grant: /private/var/mobile/Library (for %@)", canonical);
+        NSDictionary *libGrant = hd_fid_grant(@"/private/var/mobile/Library");
+        if ([libGrant[@"ok"] boolValue]) {
+            return RecordSuccessfulGrant(libGrant, @"/private/var/mobile/Library");
         }
-        // On iOS 17/18, LocalStorage fid= grants for Library can fail with
-        // NSFileProviderErrorDomain -1005; fall back to the Photos traversal route.
-        if (![grant[@"ok"] boolValue] && !ConnectionLost()) {
-            L(@"grant %@ via LocalStorage failed (%@), falling back to Photos traversal",
-              canonical, grant[@"detail"] ?: @"?");
-            NSDictionary *photosGrant = hd_photos_grant(canonical);
-            if (![photosGrant[@"ok"] boolValue] && !ConnectionLost() &&
-                ![canonical isEqualToString:@"/private/var/mobile/Library"]) {
-                photosGrant = hd_photos_grant(@"/private/var/mobile/Library");
+        if (!ConnectionLost() && ![libGrant[@"stage"] isEqualToString:@"consume"]) {
+            NSDictionary *libPhotos = hd_photos_grant(@"/private/var/mobile/Library");
+            if ([libPhotos[@"ok"] boolValue]) {
+                return RecordSuccessfulGrant(libPhotos, @"/private/var/mobile/Library");
             }
-            if ([photosGrant[@"ok"] boolValue]) return photosGrant;
         }
-        return grant;
+        if ([canonical isEqualToString:@"/private/var/mobile/Library"] ||
+            ConnectionLost() ||
+            [libGrant[@"stage"] isEqualToString:@"consume"]) {
+            return libGrant;
+        }
+        NSDictionary *subGrant = hd_fid_grant(canonical);
+        if ([subGrant[@"ok"] boolValue]) {
+            return RecordSuccessfulGrant(subGrant, canonical);
+        }
+        if (!ConnectionLost() && ![subGrant[@"stage"] isEqualToString:@"consume"]) {
+            NSDictionary *subPhotos = hd_photos_grant(canonical);
+            if ([subPhotos[@"ok"] boolValue]) {
+                return RecordSuccessfulGrant(subPhotos, canonical);
+            }
+        }
+        return subGrant;
     }
+
+    L(@"grant: %@", canonical);
     if ([canonical isEqualToString:@"/private/var/mobile/Media"] ||
         [canonical hasPrefix:@"/private/var/mobile/Media/"] ||
         [canonical hasPrefix:@"/private/var/mobile/Containers/"]) {
         NSDictionary *grant = hd_photos_grant(canonical);
-        if ([grant[@"ok"] boolValue]) return grant;
+        if ([grant[@"ok"] boolValue]) return RecordSuccessfulGrant(grant, canonical);
+        if ([grant[@"stage"] isEqualToString:@"consume"]) return grant;
         L(@"grant %@ via Photos failed (%@), falling back to bookmark",
           canonical, grant[@"detail"] ?: @"?");
     }
-    return hd_bookmark_grant(canonical);
-}
-
-#pragma mark - grant cache
-
-static NSMutableSet<NSString *> *gGranted = nil;
-
-static NSLock *GrantedLock(void) {
-    static NSLock *lock;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ lock = [NSLock new]; });
-    return lock;
-}
-
-static BOOL IsGranted(NSString *directory) {
-    NSLock *lock = GrantedLock();
-    [lock lock];
-    if (!gGranted) gGranted = [NSMutableSet set];
-    BOOL granted = [gGranted containsObject:directory];
-    [lock unlock];
-    return granted;
-}
-
-static void MarkGranted(NSString *directory, BOOL granted) {
-    NSLock *lock = GrantedLock();
-    [lock lock];
-    if (!gGranted) gGranted = [NSMutableSet set];
-    if (granted) [gGranted addObject:directory];
-    else [gGranted removeObject:directory];
-    [lock unlock];
+    return RecordSuccessfulGrant(hd_bookmark_grant(canonical), canonical);
 }
 
 static NSDictionary *EnsureGranted(NSString *directory) {
-    if (IsGranted(directory)) {
-        return @{ @"ok": @YES, @"stage": @"done", @"detail": @"already granted" };
+    NSString *canonical = NormalizedPrivatePath([directory stringByStandardizingPath]);
+    NSString *covered = GrantedAncestorFor(canonical);
+    if (covered) {
+        return @{ @"ok": @YES, @"stage": @"done", @"path": covered, @"detail": @"already granted" };
     }
-    NSDictionary *grant = hd_grant_path(directory);
-    if ([grant[@"ok"] boolValue]) MarkGranted(directory, YES);
-    return grant;
+    return hd_grant_path(canonical);
 }
 
 static NSDictionary *GrantFailure(NSDictionary *grant) {

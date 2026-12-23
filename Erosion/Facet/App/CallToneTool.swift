@@ -40,9 +40,10 @@ struct CallToneTool: View {
             }
 
             // Backup state, spelled out.
+            let toneHasBackup = (isSilenced != nil) && model.hasBackup
             Section(FL("Backup")) {
                 LabeledContent(FL("Original tones backed up")) {
-                    if model.hasBackup {
+                    if toneHasBackup {
                         Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                     } else {
                         Image(systemName: "circle.dashed").foregroundStyle(.secondary)
@@ -53,7 +54,7 @@ struct CallToneTool: View {
                 } label: {
                     Label(FL("Restore original tones"), systemImage: "arrow.uturn.backward")
                 }
-                .disabled(model.busy || !model.hasBackup || model.locked != false)
+                .disabled(model.busy || !toneHasBackup || model.locked != false)
             }
 
             // Experimental lock.

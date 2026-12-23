@@ -9,6 +9,130 @@
 import SwiftUI
 import UIKit
 
+nonisolated private struct UnifiedBackupSnapshot: Sendable {
+    static let systemTweakDomains: Set<PlistDomain> = [
+        .springboard, .globalPreferences, .uiKit, .coreAnimation, .pasteboard,
+        .accessibility, .safari, .softwareUpdateServices, .mobileSoftwareUpdate,
+        .coreMotion, .chronod
+    ]
+
+    var walletBackups: [BackupEntry] = []
+    var homeSnapshots: [LayoutSnapshot] = []
+    var hasHomeOriginalBackup = false
+    var homeOriginalBackupDate: Date? = nil
+
+    var hasIconLayoutBackup = false
+    var iconBackupDate: Date? = nil
+    var iconRecordCount = 0
+
+    var hasBadgeBackup = false
+    var badgeBackupDate: Date? = nil
+    var badgeAppCount = 0
+
+    var hasStatusBarBackup = false
+    var statusBarBackupDate: Date? = nil
+
+    var hasCameraBackup = false
+    var cameraBackupDate: Date? = nil
+
+    var hasAirDropBackup = false
+    var airDropBackupDate: Date? = nil
+
+    var hasWatchBackup = false
+    var watchBackupDate: Date? = nil
+
+    var carPlayBackedUpCount = 0
+
+    var hasSystemTweaksBackup = false
+    var systemTweaksBackupDate: Date? = nil
+
+    var hasCallTonesBackup = false
+    var callTonesBackupDate: Date? = nil
+    var callTonesLocked = false
+
+    var hasAnyTweakBackup: Bool {
+        !homeSnapshots.isEmpty
+            || hasHomeOriginalBackup
+            || !walletBackups.isEmpty
+            || hasIconLayoutBackup
+            || hasBadgeBackup
+            || hasStatusBarBackup
+            || hasCameraBackup
+            || hasAirDropBackup
+            || hasWatchBackup
+            || carPlayBackedUpCount > 0
+            || hasSystemTweaksBackup
+            || hasCallTonesBackup
+    }
+
+    static func collect() -> UnifiedBackupSnapshot {
+        Hotd0g.installLogger()
+        // One root Library grant covers all SpringBoard / FrontBoard / CallServices / Passes backups.
+        try? Hotd0g.grant("/private/var/mobile/Library")
+
+        var out = UnifiedBackupSnapshot()
+        out.walletBackups = CardStore.shared.backups()
+
+        let homeStore = HomeOrganizerStore.shared
+        out.homeSnapshots = homeStore.loadSnapshots()
+        out.hasHomeOriginalBackup = homeStore.hasOriginalBackup
+        if out.hasHomeOriginalBackup {
+            out.homeOriginalBackupDate = homeStore.originalBackupDate
+        }
+
+        let iconStore = IconThemeStore.shared
+        out.hasIconLayoutBackup = iconStore.hasLayoutBackup
+        if out.hasIconLayoutBackup {
+            out.iconBackupDate = iconStore.backupDate
+            out.iconRecordCount = iconStore.loadRecords().count
+        }
+
+        let badgeStore = BadgeStore.shared
+        out.hasBadgeBackup = badgeStore.hasBackup
+        if out.hasBadgeBackup, let snap = badgeStore.loadBackupSnapshot() {
+            out.badgeBackupDate = snap.createdAt
+            out.badgeAppCount = snap.badges.count
+        }
+
+        let sbStore = StatusBarStore.shared
+        out.hasStatusBarBackup = sbStore.hasBackup
+        if out.hasStatusBarBackup {
+            out.statusBarBackupDate = sbStore.backupDate
+        }
+
+        let plistStore = PlistStore.shared
+        out.hasCameraBackup = plistStore.hasBackup(.camera)
+        if out.hasCameraBackup {
+            out.cameraBackupDate = plistStore.backupDate(.camera)
+        }
+
+        out.hasAirDropBackup = plistStore.hasBackup(.sharingd)
+        if out.hasAirDropBackup {
+            out.airDropBackupDate = plistStore.backupDate(.sharingd)
+        }
+
+        out.hasWatchBackup = plistStore.hasBackup(.nanoRegistry)
+        if out.hasWatchBackup {
+            out.watchBackupDate = plistStore.backupDate(.nanoRegistry)
+        }
+
+        out.carPlayBackedUpCount = CarPlayWallpaperStore.backedUpCount
+
+        out.hasSystemTweaksBackup = systemTweakDomains.contains { plistStore.hasBackup($0) }
+        if out.hasSystemTweaksBackup {
+            out.systemTweaksBackupDate = systemTweakDomains.compactMap { plistStore.backupDate($0) }.max()
+        }
+
+        let toneStore = ToneStore.shared
+        out.hasCallTonesBackup = toneStore.hasBackup
+        if out.hasCallTonesBackup {
+            out.callTonesBackupDate = toneStore.backupDate
+            out.callTonesLocked = toneStore.isLocked()
+        }
+        return out
+    }
+}
+
 struct BackupsView: View {
     @EnvironmentObject private var mgr: ErosionManager
     @EnvironmentObject private var model: AppModel
@@ -20,7 +144,9 @@ struct BackupsView: View {
     @EnvironmentObject private var homeOrganizer: HomeOrganizerModel
     @ObservedObject private var stagingVault = APFSStagingVault.shared
 
-    @State private var refreshTick = UUID()
+    @State private var snap = UnifiedBackupSnapshot()
+    @State private var hasLoadedOnce = false
+    @State private var isScanning = false
     @State private var mgLocalBackupValid = false
     @State private var mgSystemVaultSynced = false
     @State private var mgBackupBuild: String = ""
@@ -36,74 +162,84 @@ struct BackupsView: View {
         return Self.dateFormatter.string(from: date)
     }
 
-    private var hasAnyBackup: Bool {
-        !homeOrganizer.snapshots.isEmpty
-            || homeOrganizer.hasOriginalBackup
-            || !model.backups.isEmpty
-            || iconTheme.hasLayoutBackup
-            || badges.hasBackup
-            || statusBar.hasBackup
-            || springboard.hasBackup
-            || tones.hasBackup
-            || CarPlayWallpaperStore.hasAnyBackup
-    }
-
     var body: some View {
-        let _ = refreshTick
         List {
             coreVaultsSection
 
-            if !homeOrganizer.snapshots.isEmpty || homeOrganizer.hasOriginalBackup {
+            if !hasLoadedOnce && isScanning {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(Bi("正在后台扫描各模块原位备份…", "Scanning in-place backups…"))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+            }
+
+            if !snap.homeSnapshots.isEmpty || snap.hasHomeOriginalBackup {
                 Section(FL("AI Home Organizer")) {
-                    ForEach(homeOrganizer.snapshots) { snap in
+                    ForEach(snap.homeSnapshots) { item in
                         SnapshotRestoreRow(
-                            snap: snap,
-                            dateText: Self.dateFormatter.string(from: snap.createdAt),
+                            snap: item,
+                            dateText: Self.dateFormatter.string(from: item.createdAt),
                             busy: homeOrganizer.busy
                         ) {
-                            Task { await homeOrganizer.restoreSnapshot(snap) }
+                            Task {
+                                await homeOrganizer.restoreSnapshot(item)
+                                await reloadAllInPlaceBackups()
+                            }
                         } onDelete: {
-                            homeOrganizer.deleteSnapshot(snap)
+                            homeOrganizer.deleteSnapshot(item)
+                            Task { await reloadAllInPlaceBackups() }
                         }
                     }
 
-                    if homeOrganizer.hasOriginalBackup {
+                    if snap.hasHomeOriginalBackup {
                         SystemBackupActionRow(
                             symbol: "square.grid.3x3.topleft.filled",
                             tint: .indigo,
                             title: FL("Restore Original Layout"),
-                            subtitle: formatDate(homeOrganizer.originalBackupDate),
+                            subtitle: formatDate(snap.homeOriginalBackupDate),
                             busy: homeOrganizer.busy
                         ) {
-                            Task { await homeOrganizer.restoreOriginal() }
+                            Task {
+                                await homeOrganizer.restoreOriginal()
+                                await reloadAllInPlaceBackups()
+                            }
                         }
                     }
                 }
             }
 
-            if !model.backups.isEmpty {
+            if !snap.walletBackups.isEmpty {
                 Section(FL("Wallet Card Face")) {
-                    ForEach(model.backups) { entry in
+                    ForEach(snap.walletBackups) { entry in
                         BackupRow(
                             entry: entry,
                             dateText: Self.dateFormatter.string(from: entry.createdAt),
                             onRestore: {
-                                Task { await model.restore(entry) }
+                                Task {
+                                    await model.restore(entry)
+                                    await reloadAllInPlaceBackups()
+                                }
                             },
                             onDelete: {
                                 model.deleteBackup(entry)
+                                Task { await reloadAllInPlaceBackups() }
                             }
                         )
                     }
                 }
             }
 
-            if iconTheme.hasLayoutBackup {
+            if snap.hasIconLayoutBackup {
                 Section(FL("Custom App Icons")) {
-                    let countText = iconTheme.records.isEmpty
+                    let countText = snap.iconRecordCount == 0
                         ? nil
-                        : String(format: FL("%d apps"), iconTheme.records.count)
-                    let sub = [formatDate(iconTheme.backupDate), countText]
+                        : String(format: FL("%d apps"), snap.iconRecordCount)
+                    let sub = [formatDate(snap.iconBackupDate), countText]
                         .compactMap { $0 }
                         .joined(separator: " · ")
                     SystemBackupActionRow(
@@ -113,17 +249,19 @@ struct BackupsView: View {
                         subtitle: sub.isEmpty ? nil : sub,
                         busy: iconTheme.busy
                     ) {
-                        Task { await iconTheme.restoreAll(originalLayout: true) }
+                        Task {
+                            await iconTheme.restoreAll(originalLayout: true)
+                            await reloadAllInPlaceBackups()
+                        }
                     }
                 }
             }
 
-            if badges.hasBackup {
+            if snap.hasBadgeBackup {
                 Section(FL("App Badges")) {
-                    let snap = badges.backupSnapshot
                     let sub = [
-                        formatDate(snap?.createdAt),
-                        snap.map { String(format: FL("%d apps"), $0.badges.count) },
+                        formatDate(snap.badgeBackupDate),
+                        snap.badgeAppCount > 0 ? String(format: FL("%d apps"), snap.badgeAppCount) : nil,
                     ].compactMap { $0 }.joined(separator: " · ")
                     SystemBackupActionRow(
                         symbol: "1.circle.fill",
@@ -132,120 +270,138 @@ struct BackupsView: View {
                         subtitle: sub.isEmpty ? nil : sub,
                         busy: badges.busy
                     ) {
-                        Task { await badges.restoreBackup() }
-                    }
-                }
-            }
-
-            if statusBar.hasBackup {
-                Section(FL("Status Bar")) {
-                    SystemBackupActionRow(
-                        symbol: "wifi",
-                        tint: .blue,
-                        title: FL("Restore original status bar"),
-                        subtitle: formatDate(statusBar.backupDate),
-                        busy: statusBar.busy
-                    ) {
-                        Task { await statusBar.restoreOriginal() }
-                    }
-                }
-            }
-
-            if springboard.hasBackup(for: [.camera]) {
-                Section(FL("Camera")) {
-                    SystemBackupActionRow(
-                        symbol: "camera.aperture",
-                        tint: .orange,
-                        title: FL("Restore original preferences"),
-                        subtitle: formatDate(springboard.backupDate(for: [.camera])),
-                        busy: springboard.busy
-                    ) {
-                        Task { await springboard.restoreOriginal(domains: [.camera]) }
-                    }
-                }
-            }
-
-            if springboard.hasBackup(for: [.sharingd]) {
-                Section(FL("AirDrop")) {
-                    SystemBackupActionRow(
-                        symbol: "airplayaudio",
-                        tint: .cyan,
-                        title: FL("Restore original AirDrop settings"),
-                        subtitle: formatDate(springboard.backupDate(for: [.sharingd])),
-                        busy: springboard.busy
-                    ) {
-                        Task { await springboard.restoreOriginal(domains: [.sharingd]) }
-                    }
-                }
-            }
-
-            if springboard.hasBackup(for: [.nanoRegistry]) {
-                Section(FL("Watch Pairing")) {
-                    SystemBackupActionRow(
-                        symbol: "applewatch",
-                        tint: .mint,
-                        title: FL("Restore original Watch pairing settings"),
-                        subtitle: formatDate(springboard.backupDate(for: [.nanoRegistry])),
-                        busy: springboard.busy
-                    ) {
-                        Task { await springboard.restoreOriginal(domains: [.nanoRegistry]) }
-                    }
-                }
-            }
-
-            if CarPlayWallpaperStore.hasAnyBackup {
-                Section(FL("CarPlay Wallpaper")) {
-                    SystemBackupActionRow(
-                        symbol: "car.fill",
-                        tint: .green,
-                        title: FL("Restore all original CarPlay wallpapers"),
-                        subtitle: String(format: FL("%d backed-up slots"), CarPlayWallpaperStore.backedUpCount),
-                        busy: false
-                    ) {
-                        Task.detached(priority: .userInitiated) {
-                            _ = try? CarPlayWallpaperStore.restoreAll { FacetLog.shared.append("[carplay] \($0)") }
-                            await MainActor.run { refreshTick = UUID() }
+                        Task {
+                            await badges.restoreBackup()
+                            await reloadAllInPlaceBackups()
                         }
                     }
                 }
             }
 
-            let tweakDomains: Set<PlistDomain> = [
-                .springboard, .globalPreferences, .uiKit, .coreAnimation, .pasteboard,
-                .accessibility, .safari, .softwareUpdateServices, .mobileSoftwareUpdate,
-                .coreMotion, .chronod
-            ]
-            if springboard.hasBackup(for: tweakDomains) {
+            if snap.hasStatusBarBackup {
+                Section(FL("Status Bar")) {
+                    SystemBackupActionRow(
+                        symbol: "wifi",
+                        tint: .blue,
+                        title: FL("Restore original status bar"),
+                        subtitle: formatDate(snap.statusBarBackupDate),
+                        busy: statusBar.busy
+                    ) {
+                        Task {
+                            await statusBar.restoreOriginal()
+                            await reloadAllInPlaceBackups()
+                        }
+                    }
+                }
+            }
+
+            if snap.hasCameraBackup {
+                Section(FL("Camera")) {
+                    SystemBackupActionRow(
+                        symbol: "camera.aperture",
+                        tint: .orange,
+                        title: FL("Restore original preferences"),
+                        subtitle: formatDate(snap.cameraBackupDate),
+                        busy: springboard.busy
+                    ) {
+                        Task {
+                            await springboard.restoreOriginal(domains: [.camera])
+                            await reloadAllInPlaceBackups()
+                        }
+                    }
+                }
+            }
+
+            if snap.hasAirDropBackup {
+                Section(FL("AirDrop")) {
+                    SystemBackupActionRow(
+                        symbol: "airplayaudio",
+                        tint: .cyan,
+                        title: FL("Restore original AirDrop settings"),
+                        subtitle: formatDate(snap.airDropBackupDate),
+                        busy: springboard.busy
+                    ) {
+                        Task {
+                            await springboard.restoreOriginal(domains: [.sharingd])
+                            await reloadAllInPlaceBackups()
+                        }
+                    }
+                }
+            }
+
+            if snap.hasWatchBackup {
+                Section(FL("Watch Pairing")) {
+                    SystemBackupActionRow(
+                        symbol: "applewatch",
+                        tint: .mint,
+                        title: FL("Restore original Watch pairing settings"),
+                        subtitle: formatDate(snap.watchBackupDate),
+                        busy: springboard.busy
+                    ) {
+                        Task {
+                            await springboard.restoreOriginal(domains: [.nanoRegistry])
+                            await reloadAllInPlaceBackups()
+                        }
+                    }
+                }
+            }
+
+            if snap.carPlayBackedUpCount > 0 {
+                Section(FL("CarPlay Wallpaper")) {
+                    SystemBackupActionRow(
+                        symbol: "car.fill",
+                        tint: .green,
+                        title: FL("Restore all original CarPlay wallpapers"),
+                        subtitle: String(format: FL("%d backed-up slots"), snap.carPlayBackedUpCount),
+                        busy: false
+                    ) {
+                        Task {
+                            await Task.detached(priority: .userInitiated) {
+                                _ = try? CarPlayWallpaperStore.restoreAll { FacetLog.shared.append("[carplay] \($0)") }
+                            }.value
+                            await reloadAllInPlaceBackups()
+                        }
+                    }
+                }
+            }
+
+            if snap.hasSystemTweaksBackup {
                 Section(FL("System Tweaks")) {
                     SystemBackupActionRow(
                         symbol: "switch.2",
                         tint: .teal,
                         title: FL("Restore original preferences"),
-                        subtitle: formatDate(springboard.backupDate(for: tweakDomains)),
+                        subtitle: formatDate(snap.systemTweaksBackupDate),
                         busy: springboard.busy
                     ) {
-                        Task { await springboard.restoreOriginal(domains: tweakDomains) }
+                        Task {
+                            await springboard.restoreOriginal(domains: UnifiedBackupSnapshot.systemTweakDomains)
+                            await reloadAllInPlaceBackups()
+                        }
                     }
                 }
             }
 
-            if tones.hasBackup {
+            if snap.hasCallTonesBackup {
                 Section(FL("Call Recording Tones")) {
                     SystemBackupActionRow(
                         symbol: "waveform.circle.fill",
                         tint: .purple,
                         title: FL("Restore original tones"),
-                        subtitle: formatDate(tones.backupDate),
-                        busy: tones.busy || tones.locked == true
+                        subtitle: formatDate(snap.callTonesBackupDate),
+                        busy: tones.busy || snap.callTonesLocked
                     ) {
-                        Task { await tones.restore() }
+                        Task {
+                            await tones.restore()
+                            await reloadAllInPlaceBackups()
+                        }
                     }
                 }
             }
 
             perContainerBackupToolsSection
 
-            if !hasAnyBackup {
+            if hasLoadedOnce && !snap.hasAnyTweakBackup {
                 Section {
                     ContentUnavailableView {
                         Label(
@@ -259,7 +415,7 @@ struct BackupsView: View {
                     .padding(.vertical, 8)
                     .listRowBackground(Color.clear)
                 }
-            } else {
+            } else if snap.hasAnyTweakBackup {
                 Section {
                     EmptyView()
                 } footer: {
@@ -271,15 +427,11 @@ struct BackupsView: View {
         .listSectionSpacing(18)
         .navigationTitle(Bi("全站备份与恢复", "Backups & Recovery"))
         .navigationBarTitleDisplayMode(.inline)
-        .task { await model.refreshBackupsOnly() }
         .task {
             await reloadAllInPlaceBackups()
         }
         .refreshable {
             await reloadAllInPlaceBackups()
-        }
-        .onAppear {
-            refreshCoreVaultStates()
         }
         .overlay {
             if let active = activeBusyState {
@@ -345,17 +497,25 @@ struct BackupsView: View {
         statusBar.alertMessage = nil; statusBar.offerRespring = false
         springboard.alertMessage = nil; springboard.suggestRespring = false
         tones.alertMessage = nil
-        refreshTick = UUID()
+        Task { await reloadAllInPlaceBackups() }
     }
 
     private func reloadAllInPlaceBackups() async {
-        refreshCoreVaultStates()
+        guard !isScanning else { return }
+        isScanning = true
+        await Task.yield()
+
+        let collected = await Task.detached(priority: .userInitiated) {
+            UnifiedBackupSnapshot.collect()
+        }.value
+
+        snap = collected
+        model.backups = collected.walletBackups
+        homeOrganizer.snapshots = collected.homeSnapshots
         stagingVault.reloadRecords()
-        homeOrganizer.refreshSnapshots()
-        await model.rescan(showSpinner: false)
-        await iconTheme.refreshApps()
-        await tones.refresh()
-        refreshTick = UUID()
+        refreshCoreVaultStates()
+        hasLoadedOnce = true
+        isScanning = false
     }
 
     private func refreshCoreVaultStates() {

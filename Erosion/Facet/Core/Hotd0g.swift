@@ -280,11 +280,20 @@ nonisolated enum Hotd0g {
         return false
     }()
 
+    static func hasActiveGrantCoverage(for path: String) -> Bool {
+        if isUnsandboxed { return true }
+        let norm = normalizePath(path)
+        if hasTokenCoverage(for: norm) { return true }
+        return hd_has_granted_coverage(norm)
+    }
+
     static func grant(_ path: String) throws {
-        if isUnsandboxed { return }
-        if hasTokenCoverage(for: path) { return }
+        if hasActiveGrantCoverage(for: path) { return }
         do {
-            try withTransportLock { try check(dict(hd_grant_path(path))) }
+            try withTransportLock {
+                if hasActiveGrantCoverage(for: path) { return }
+                try check(dict(hd_grant_path(path)))
+            }
         } catch {
             let norm = normalizePath(path)
             if norm.hasPrefix("/private/var/mobile/Containers") || norm.hasPrefix("/private/var/containers") {
@@ -299,7 +308,7 @@ nonisolated enum Hotd0g {
 
     /// Reads a whole file, or nil when it does not exist.
     static func readOptional(_ path: String) throws -> Data? {
-        if hasTokenCoverage(for: path) {
+        if hasActiveGrantCoverage(for: path) {
             var fd: Int32 = -1
             repeat { fd = open(path, O_RDONLY) } while fd < 0 && errno == EINTR
             if fd < 0 {
@@ -368,7 +377,7 @@ nonisolated enum Hotd0g {
     /// Writes in place without pre-truncating on open (truncates only after all
     /// bytes land, retrying on EINTR). The file must already exist.
     static func write(_ path: String, _ data: Data) throws {
-        if hasTokenCoverage(for: path) {
+        if hasActiveGrantCoverage(for: path) {
             var fd: Int32 = -1
             repeat { fd = open(path, O_WRONLY) } while fd < 0 && errno == EINTR
             guard fd >= 0 else {
@@ -487,22 +496,36 @@ nonisolated enum Hotd0g {
 
     static func fileExists(_ path: String) -> Bool {
         let norm = normalizePath(path)
-        let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
         var st = stat()
         if stat(norm, &st) == 0 { return true }
-        try? grant("/private/var/mobile/Library")
-        return stat(norm, &st) == 0
+        if hasActiveGrantCoverage(for: norm) && errno == ENOENT {
+            return false
+        }
+        let dir = (norm as NSString).deletingLastPathComponent
+        try? grant(dir)
+        if stat(norm, &st) == 0 { return true }
+        if errno == EACCES || errno == EPERM {
+            try? grant("/private/var/mobile/Library")
+            return stat(norm, &st) == 0
+        }
+        return false
     }
 
     static func modificationDate(_ path: String) -> Date? {
         let norm = normalizePath(path)
-        let dir = (norm as NSString).deletingLastPathComponent
-        try? grant(dir)
         var st = stat()
         if stat(norm, &st) != 0 {
-            try? grant("/private/var/mobile/Library")
-            guard stat(norm, &st) == 0 else { return nil }
+            if hasActiveGrantCoverage(for: norm) && errno == ENOENT {
+                return nil
+            }
+            let dir = (norm as NSString).deletingLastPathComponent
+            try? grant(dir)
+            if stat(norm, &st) != 0 {
+                if errno == EACCES || errno == EPERM {
+                    try? grant("/private/var/mobile/Library")
+                }
+                guard stat(norm, &st) == 0 else { return nil }
+            }
         }
         let sec = TimeInterval(st.st_mtimespec.tv_sec) + TimeInterval(st.st_mtimespec.tv_nsec) / 1_000_000_000
         return Date(timeIntervalSince1970: sec)
@@ -510,12 +533,18 @@ nonisolated enum Hotd0g {
 
     static func listDirectory(_ path: String) -> [String] {
         let norm = normalizePath(path)
-        try? grant(norm)
         var dp = opendir(norm)
         if dp == nil {
-            try? grant((norm as NSString).deletingLastPathComponent)
-            try? grant("/private/var/mobile/Library")
+            if hasActiveGrantCoverage(for: norm) && errno == ENOENT {
+                return []
+            }
+            try? grant(norm)
             dp = opendir(norm)
+            if dp == nil && (errno == EACCES || errno == EPERM) {
+                try? grant((norm as NSString).deletingLastPathComponent)
+                try? grant("/private/var/mobile/Library")
+                dp = opendir(norm)
+            }
         }
         guard let dirp = dp else { return [] }
         defer { closedir(dirp) }

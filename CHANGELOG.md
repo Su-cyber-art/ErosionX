@@ -3,6 +3,14 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.3.1 (Build 8) — 2026-12-23
+
+1. **彻底修复进入「全站备份与恢复中心」触发 `Hotd0g` 重复消费沙盒令牌导致槽位耗尽报错 (`the sandbox extension could not be consumed`) 与界面卡顿的严重问题**：
+   - **根因 1（沙盒扩展槽位耗尽）**：上游 `Facet` 的 `Hotd0gShim.m` (`hd_grant_path`) 未查询内存已授权目录缓存且未对相同 Token 去重，导致每次 `Hotd0g.fileExists` 探测不存在的备份文件时重复请求 XPC 并反复调用 `sandbox_extension_consume()`，1 秒内耗尽 XNU 进程沙盒扩展槽位上限并触发 4 重失败回退日志风暴；现已加入**父目录覆盖缓存、`ConsumeScope` 相同令牌字节去重、`/private/var/mobile/Library` 根句柄单次归并**及跨 `Hotd0g / worse_query` 授权共享，整个会话仅消费 **1 个** `Library` 内核句柄；
+   - **根因 2（主线程同步 I/O 与重型全量扫描卡顿）**：原 `BackupsView` 在 SwiftUI `body` 渲染帧内直接同步调用 30+ 次 `Hotd0g.fileExists` 并在进入页面时触发全量钱包卡面重扫 (`model.rescan`) 与桌面全应用扫描 (`iconTheme.refreshApps`)；现已重构为 **`UnifiedBackupSnapshot` 纯后台单次异步快照**，`body` 渲染 **0 磁盘/XPC I/O**，推入动画丝滑零掉帧。
+
+---
+
 ## ErosionX v1.3.0 (Build 7) — 2026-12-23
 
 全应用 Apple 原生设计语言与铜橙品牌视觉体系大一统升级：

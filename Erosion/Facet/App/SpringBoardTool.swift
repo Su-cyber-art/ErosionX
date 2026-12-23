@@ -31,8 +31,8 @@ struct SpringBoardTool: View {
                 }
             }
 
-            Section {
-                if model.hasBackup(for: domains) {
+            if model.loaded && model.hasBackup(for: domains) {
+                Section {
                     Button(role: .destructive) {
                         Task { await model.restoreOriginal(domains: domains) }
                     } label: {
