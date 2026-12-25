@@ -78,8 +78,196 @@ final class AgentBridgeServer: ObservableObject {
         return Self.defaultPort
     }
 
-    var macUSBQuickCommand: String {
-        "python3 scripts/erosionx-bridge.py --pin \(pin.isEmpty ? "000000" : pin) info"
+    var networkByteOrderPort: Int {
+        let p = Int(boundPort)
+        return ((p & 0xFF) << 8) | ((p >> 8) & 0xFF)
+    }
+
+    /// Builds a self-contained, zero-script prompt that any Mac AI coding agent (Antigravity, Claude Code,
+    /// Cursor, Codex, Windsurf, etc.) can read to immediately connect over USB (/var/run/usbmuxd) or LAN
+    /// and perform read, A/B snapshot diffing, and guarded read-write operations.
+    func buildAgentPrompt() -> String {
+        let activePIN = pin.isEmpty ? "000000" : pin
+        let port = boundPort
+        let portBE = networkByteOrderPort
+        let lanInfo = lanURLString ?? "未连接同一 Wi-Fi（请直接使用下方 USB usbmuxd 方式）"
+        let modeDesc = allowWriteAccess
+            ? "读写全开 (READ-WRITE)" + (autoBackupOnWrite ? " · 首次修改自动留存 .erosionx.bak" : "")
+            : "仅只读 (READ-ONLY)"
+        let devModel = machineName()
+        let osVer = ProcessInfo.processInfo.operatingSystemVersionString
+        let osBld = buildNumber()
+        let route = wq.effectiveRouteSummary()
+
+        if LocalizationManager.isEnglish {
+            return """
+            # ErosionX iPhone Live Read-Write & Diff Bridge (For AI Agent)
+
+            My iPhone is connected to this Mac (via USB cable or Wi-Fi LAN) with the ErosionX Agent Bridge running. Use the built-in HTTP/JSON API below to inspect containers, run A/B snapshot diffs, or modify Plists/files directly (**no external scripts, brew, or pip packages required**).
+
+            ## 1. Live Session Credentials
+            - Device: `\(devModel)` · `\(osVer) (\(osBld))` · Route: `\(route)`
+            - Access Policy: `\(allowWriteAccess ? "READ-WRITE" : "READ-ONLY")`\(autoBackupOnWrite ? " (auto-creates `<file>.erosionx.bak` before first edit)" : "")
+            - USB TCP Port: `\(port)` (`usbmuxd` big-endian `PortNumber = \(portBE)`)
+            - LAN URL: `\(lanURLString ?? "USB-only (not on Wi-Fi)")`
+            - Dynamic 6-Digit PIN: `\(activePIN)` (pass header `X-ErosionX-PIN: \(activePIN)`)
+
+            ## 2. Zero-Dependency Mac USB Transport (Built-in `/var/run/usbmuxd` + stdlib `python3`)
+            Run standard-library `python3` to talk directly over the USB cable without `iproxy`/`libimobiledevice` (or use `curl -H "X-ErosionX-PIN: \(activePIN)" \(lanURLString ?? "http://<LAN-IP>:\(port)")/api/v1/info` if on same Wi-Fi):
+
+            ```python
+            import json, plistlib, socket, struct, urllib.parse
+
+            PIN = "\(activePIN)"
+            PORT_BE = \(portBE)  # htons(\(port))
+
+            def _mux(msg):
+                s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                s.connect("/var/run/usbmuxd")
+                b = plistlib.dumps(msg)
+                s.sendall(struct.pack("<4I", 16 + len(b), 1, 8, 1) + b)
+                hdr = b""
+                while len(hdr) < 16: hdr += s.recv(16 - len(hdr))
+                n = struct.unpack("<4I", hdr)[0] - 16
+                d = b""
+                while len(d) < n: d += s.recv(n - len(d))
+                return s, plistlib.loads(d)
+
+            def iphone_api(method, path, params=None, json_body=None, raw_body=None):
+                if params: path += "?" + urllib.parse.urlencode(params)
+                body = json.dumps(json_body).encode() if json_body is not None else (raw_body or b"")
+                ct = "application/json" if json_body is not None else "application/octet-stream"
+                s, r = _mux({"MessageType": "ListDevices"}); s.close()
+                devs = [x for x in r["DeviceList"] if x["Properties"].get("ConnectionType") == "USB"] or r["DeviceList"]
+                s, c = _mux({"MessageType": "Connect", "DeviceID": devs[0]["DeviceID"], "PortNumber": PORT_BE})
+                assert c.get("Number") == 0, f"usbmuxd connect failed: {c}"
+                req = f"{method} {path} HTTP/1.1\\r\\nHost: localhost\\r\\nX-ErosionX-PIN: {PIN}\\r\\nContent-Type: {ct}\\r\\nContent-Length: {len(body)}\\r\\nConnection: close\\r\\n\\r\\n".encode() + body
+                s.sendall(req)
+                resp = b"".join(iter(lambda: s.recv(65536), b"")); s.close()
+                hdr, payload = resp.split(b"\\r\\n\\r\\n", 1)
+                return payload if b"application/octet-stream" in hdr.lower() else json.loads(payload)
+
+            print(json.dumps(iphone_api("GET", "/api/v1/info"), indent=2, ensure_ascii=False))
+            ```
+
+            ## 3. Path Shorthands (accepted by all `path` / `src` / `dst` parameters)
+            - `prefs` -> `/private/var/mobile/Library/Preferences` (e.g. `prefs/com.apple.springboard.plist`)
+            - `springboard` -> `/private/var/mobile/Library/SpringBoard`
+            - `gestalt` -> MobileGestalt cache directory (read-only inspection)
+            - `logs` -> `/private/var/mobile/Library/Logs/CrashReporter`
+            - `media` -> `/private/var/mobile/Media`
+            - `app:<BundleID>` -> App data container via `CSStore2` (e.g. `app:com.tencent.xin/Documents`)
+            - `group:<GroupID>` -> Shared AppGroup container
+            - Or any `/var/mobile/...` / `/private/var/...` path (sandbox R/O or R/W access is granted automatically).
+
+            ## 4. HTTP Endpoints
+            ### Read, Search & A/B Snapshot Diff
+            - `GET /api/v1/info`: Device model, OS build, active exploit route, CSStore2 & write policy
+            - `GET /api/v1/containers?kind=all|app|group|plugin|system&q=<kw>`: `<50ms` container list
+            - `GET /api/v1/list?path=<expr>`: List directory (`modeOctal`, `size`, `hasBackup`, `isAdLocked`)
+            - `GET /api/v1/read?path=<expr>&format=auto|plist_json|text|hex|raw`: Auto-decodes binary `bplist00` to JSON; `raw` downloads bytes
+            - `GET /api/v1/search?path=<expr>&q=<kw>&max_depth=5&within_sec=30`: Recursive search / recent-write hunter
+            - `GET /api/v1/sqlite?path=<db>&sql=<SELECT...>`: Zero-lock APFS clone read-only SQLite query
+            - `POST /api/v1/snapshot?path=<expr>&label=A&max_depth=5`: Capture baseline snapshot A in memory (~3 min background keep-alive while user toggles settings/apps)
+            - `GET /api/v1/diff?base=A`: Diff live filesystem + exact `.plist` key-by-key mutations (`oldValue -> newValue`)
+
+            ### Safe Write, Plist Patching (+ `cfprefsd` Sync) & Rollback
+            - `POST /api/v1/plist/set`: Lossless binary/XML Plist key patcher; **flushes `cfprefsd` before & after and posts Darwin notifications**. JSON body:
+              `{"path": "prefs/com.apple.springboard.plist", "changes": [{"key": "KeyName", "action": "set", "type": "bool|int|float|string|json|data_base64|data_hex|auto", "value": true}]}` (use `"keyPath": ["DictA", "KeyB"]` for nested dicts, `"action": "delete"` to remove)
+            - `POST /api/v1/write?path=<expr>&mkdirs=1`: Raw bytes body; in-place `pwrite + F_FULLFSYNC` preserving Inode & ownership
+            - `POST /api/v1/chmod?path=<dir>&adlock=lock|unlock` (or `&mode=0755`): `adlock=lock` wipes cached ad files + places `0444` `.erosion_adlock` + sets `0555`; `unlock` restores `0755`
+            - `POST /api/v1/mkdir?path=<expr>` / `POST /api/v1/delete?path=<expr>` / `POST /api/v1/move?src=<a>&dst=<b>&op=move|copy|clone&overwrite=1`
+            - `POST /api/v1/sqlite/exec`: JSON `{"path": "<db>", "sql": "UPDATE ..."}` (guarded by active WAL lock check + `.erosionx.bak`)
+            - `POST /api/v1/restore-backup?path=<expr>`: Roll back `<expr>` from `<expr>.erosionx.bak` in-place
+            - `POST /api/v1/notify?name=<DarwinNotif>` / `POST /api/v1/respring`: Post Darwin notification or respring
+
+            > Guardrails: Raw overwrites of `com.apple.MobileGestalt.plist`, factory backup vaults, container roots, and Keychain/private keys are blocked. Use `/api/v1/restore-backup` to revert any test edit. Ready for instructions:
+            """
+        }
+
+        return """
+        # ErosionX iPhone 联机探测与读写桥授权（供 AI Agent 直接调用）
+
+        我的 iPhone 已连接当前 Mac 并在 ErosionX 中启动了联机探测与读写桥。请直接通过下方内置 HTTP/JSON 接口帮我检索容器、前后快照抓包对比或修改配置文件（**无需任何外部脚本，无需安装 `brew` / `iproxy` / `pymobiledevice3`**）。
+
+        ## 1. 当前实时连接参数
+        - 设备环境：`\(devModel)` · `\(osVer) (\(osBld))` · 沙盒路由：`\(route)`
+        - 权限策略：`\(modeDesc)`
+        - USB 监听端口：`\(port)`（`usbmuxd` 网络字节序 `PortNumber = \(portBE)`）
+        - 局域网地址：`\(lanInfo)`
+        - 动态 6 位 PIN：`\(activePIN)`（所有请求头携带 `X-ErosionX-PIN: \(activePIN)`）
+
+        ## 2. Mac 零依赖 USB 数据线直连代码（macOS 原生 `/var/run/usbmuxd` + 内置 `python3`）
+        插着数据线时优先用下方 20 行标准库 Python 直通手机端口（无视路由器/校园网 Wi-Fi 隔离；若在同一局域网也可直接 `curl -H "X-ErosionX-PIN: \(activePIN)" \(lanURLString ?? "http://<手机IP>:\(port)")/api/v1/info`）：
+
+        ```python
+        import json, plistlib, socket, struct, urllib.parse
+
+        PIN = "\(activePIN)"
+        PORT_BE = \(portBE)  # htons(\(port))
+
+        def _mux(msg):
+            s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            s.connect("/var/run/usbmuxd")
+            b = plistlib.dumps(msg)
+            s.sendall(struct.pack("<4I", 16 + len(b), 1, 8, 1) + b)
+            hdr = b""
+            while len(hdr) < 16: hdr += s.recv(16 - len(hdr))
+            n = struct.unpack("<4I", hdr)[0] - 16
+            d = b""
+            while len(d) < n: d += s.recv(n - len(d))
+            return s, plistlib.loads(d)
+
+        def iphone_api(method, path, params=None, json_body=None, raw_body=None):
+            if params: path += "?" + urllib.parse.urlencode(params)
+            body = json.dumps(json_body).encode() if json_body is not None else (raw_body or b"")
+            ct = "application/json" if json_body is not None else "application/octet-stream"
+            s, r = _mux({"MessageType": "ListDevices"}); s.close()
+            devs = [x for x in r["DeviceList"] if x["Properties"].get("ConnectionType") == "USB"] or r["DeviceList"]
+            s, c = _mux({"MessageType": "Connect", "DeviceID": devs[0]["DeviceID"], "PortNumber": PORT_BE})
+            assert c.get("Number") == 0, f"usbmuxd connect failed: {c}"
+            req = f"{method} {path} HTTP/1.1\\r\\nHost: localhost\\r\\nX-ErosionX-PIN: {PIN}\\r\\nContent-Type: {ct}\\r\\nContent-Length: {len(body)}\\r\\nConnection: close\\r\\n\\r\\n".encode() + body
+            s.sendall(req)
+            resp = b"".join(iter(lambda: s.recv(65536), b"")); s.close()
+            hdr, payload = resp.split(b"\\r\\n\\r\\n", 1)
+            return payload if b"application/octet-stream" in hdr.lower() else json.loads(payload)
+
+        print(json.dumps(iphone_api("GET", "/api/v1/info"), indent=2, ensure_ascii=False))
+        ```
+
+        ## 3. 通用路径快捷表达式（所有 `path` / `src` / `dst` 参数均支持）
+        - `prefs` → `/private/var/mobile/Library/Preferences`（例如 `prefs/com.apple.springboard.plist`）
+        - `springboard` → `/private/var/mobile/Library/SpringBoard`
+        - `gestalt` → `MobileGestalt` 系统缓存目录（仅只读核验）
+        - `logs` → `/private/var/mobile/Library/Logs/CrashReporter`
+        - `media` → `/private/var/mobile/Media`
+        - `app:<BundleID>` → 通过 `CSStore2` 秒级定位应用数据容器（例如 `app:com.tencent.xin/Documents`）
+        - `group:<GroupID>` → 共享应用组容器
+        - 或任意 `/var/mobile/...`、`/private/var/...` 绝对路径（服务端自动按需申请沙盒读/写令牌）。
+
+        ## 4. 全套 HTTP 接口手册
+        ### 读取、检索与前后快照抓包 (Read & A/B Diff)
+        - `GET /api/v1/info`：查看机型、系统构建号、活跃漏洞路由、`CSStore2` 与当前读写策略
+        - `GET /api/v1/containers?kind=all|app|group|plugin|system&q=<关键词>`：`<50ms` 列出全机应用与共享组真实路径
+        - `GET /api/v1/list?path=<路径>`：列出目录条目（含 `modeOctal`、大小、`hasBackup`、`isAdLocked`）
+        - `GET /api/v1/read?path=<路径>&format=auto|plist_json|text|hex|raw`：读取文件（二进制 `bplist00` 自动无损转 JSON；`raw` 下载原始二进制）
+        - `GET /api/v1/search?path=<路径>&q=<关键词>&max_depth=5&within_sec=30`：递归搜索文件名或抓取最近 N 秒内刚写入的文件
+        - `GET /api/v1/sqlite?path=<db路径>&sql=<SELECT语句>`：基于 APFS 零锁快照只读查询运行中数据库的表结构与数据
+        - `POST /api/v1/snapshot?path=<路径>&label=A&max_depth=5`：拍摄内存基准快照 A（已开启约 3 分钟后台保活，可让我切去系统设置或目标 App 触发操作）
+        - `GET /api/v1/diff?base=A`：对比当前状态与快照 A 的新增/修改/删除文件及精确到 `.plist` 键路径的 `oldValue -> newValue` 变化
+
+        ### 安全写入、Plist 无损改键刷缓存与一键回滚 (Write & Mutate)
+        - `POST /api/v1/plist/set`：无损修改/删除二进制或 XML Plist 键值，操作 `Library/Preferences` 前后**自动双向刷写 `cfprefsd` 并发送 Darwin 通知**。JSON Body：
+          `{"path": "prefs/com.apple.springboard.plist", "changes": [{"key": "键名", "action": "set", "type": "bool|int|float|string|json|data_base64|data_hex|auto", "value": true}]}`（嵌套路径传 `"keyPath": ["父字典", "子键"]`；删键传 `"action": "delete"`）
+        - `POST /api/v1/write?path=<路径>&mkdirs=1`：Body 传原始文件字节，默认无零字节窗口原位覆盖（`pwrite + F_FULLFSYNC`，保留 Inode 与权限）
+        - `POST /api/v1/chmod?path=<目录>&adlock=lock|unlock`（或 `&mode=0755`）：`adlock=lock` 自动清空该广告目录并写入 `0444` `.erosion_adlock` + 锁死 `0555`；`unlock` 恢复 `0755`
+        - `POST /api/v1/mkdir?path=<路径>` / `POST /api/v1/delete?path=<路径>` / `POST /api/v1/move?src=<源>&dst=<目标>&op=move|copy|clone&overwrite=1`
+        - `POST /api/v1/sqlite/exec`：JSON Body `{"path": "<db>", "sql": "UPDATE ..."}`（自动预检活跃 WAL 锁并留存 `.erosionx.bak`）
+        - `POST /api/v1/restore-backup?path=<路径>`：从 `<路径>.erosionx.bak` 原位无损回滚并同步 `cfprefsd`
+        - `POST /api/v1/notify?name=<Darwin通知名>` / `POST /api/v1/respring`：派发 Darwin 通知或触发 SpringBoard 注销
+
+        > 安全边界：直接覆盖/删除 `com.apple.MobileGestalt.plist`、原厂双金库备份、容器根目录与钥匙串私钥已被硬护栏拦截；实验性修改若需还原可随时调 `/api/v1/restore-backup`。下面请按我的需求开始操作：
+        """
     }
 
     func start() {

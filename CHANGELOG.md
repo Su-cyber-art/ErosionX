@@ -3,6 +3,16 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.5.1 (Build 11) — 2026-12-25
+
+升级「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer`)」为 **100% 免外部脚本的「一键复制 AI Agent 联机提示词」交互体验**：
+
+1. **应用内一键生成并复制自包含 AI Agent 联机提示词（零脚本依赖）**：
+   - 普通用户通过 IPA / 软件源安装本应用时无需克隆仓库或寻找任何 `.py` 脚本——在「Mac 联机探测与读写桥」页点击 **「一键复制 AI 联机提示词」**（未启动时点击将自动启动服务生成动态 6 位 PIN 并同步写入剪贴板，支持弹窗预览全文），通过苹果通用剪贴板（Handoff）直接粘贴给 Mac 上的任意 AI 助手（Antigravity / Claude Code / Cursor / Codex / Windsurf 等）即可开箱联机；
+   - 生成的提示词动态内嵌当前设备环境、实时 6 位 PIN、读写/备份策略、**20 行基于 macOS 原生 `/var/run/usbmuxd` + 标准库 `python3` 的零依赖 USB 直通函数**（及局域网 `curl` 备用命令）、容器快捷路径语法与全套读取 / 前后快照 Diff / Plist 无损改键同步 `cfprefsd` / 去广告锁 / `.erosionx.bak` 一键回滚接口规范。
+
+---
+
 ## ErosionX v1.5.0 (Build 10) — 2026-12-25
 
 新增 **「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer` / `AgentBridgeSnapshotEngine`)」** 与零依赖 macOS USB 数据线直连命令行工具 **[`scripts/erosionx-bridge.py`](./scripts/erosionx-bridge.py)**（支持端侧与电脑端联合挖掘系统隐藏开关、去广告规则并实时读写验证）：

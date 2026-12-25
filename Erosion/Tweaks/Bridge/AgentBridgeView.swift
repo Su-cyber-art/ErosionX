@@ -42,6 +42,7 @@ struct AgentBridgeView: View {
     @State private var activeBaseline: BridgeSnapshotMeta? = AgentBridgeSnapshotStore.shared.latestSnapshot()
     @State private var lastDiffReport: BridgeSnapshotDiffReport?
     @State private var copiedToast: String?
+    @State private var showPromptPreview = false
 
     private var isBridgeRunning: Bool {
         if case .running = server.state { return true }
@@ -77,7 +78,14 @@ struct AgentBridgeView: View {
         .navigationTitle(Bi("Mac 联机探测与读写桥", "Mac Agent Bridge"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    showPromptPreview = true
+                } label: {
+                    Image(systemName: "doc.text.magnifyingglass")
+                }
+                .accessibilityLabel(Bi("预览 AI 提示词", "Preview AI Prompt"))
+
                 Button {
                     if isBridgeRunning {
                         server.stop()
@@ -90,6 +98,9 @@ struct AgentBridgeView: View {
                         .foregroundStyle(isBridgeRunning ? .red : Color.accentColor)
                 }
             }
+        }
+        .sheet(isPresented: $showPromptPreview) {
+            AgentBridgePromptPreviewSheet(server: server)
         }
         .onAppear {
             server.refreshNetworkAddress()
@@ -240,34 +251,75 @@ struct AgentBridgeView: View {
         }
     }
 
-    // MARK: - Section 2: USB & LAN Connection Details
+    // MARK: - Section 2: Zero-Script AI Agent Prompt & LAN Web Workbench
 
     @ViewBuilder
     private var connectionGuideSection: some View {
         Section {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.accentColor)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(Bi("发给 AI Agent 的免脚本联机提示词", "Zero-Script AI Agent Connection Prompt"))
+                            .font(.subheadline.weight(.semibold))
+                        Text(Bi(
+                            "无需下载任何脚本！内置当前 6 位 PIN、macOS 原生 USB (usbmuxd) 20 行直连代码与全套读写/抓包 API 手册，直接粘贴给 Claude Code / Cursor / Antigravity / Codex 即可操控。",
+                            "No external script needed! Embeds live 6-digit PIN, 20-line macOS native USB (usbmuxd) Python snippet, and full Read/Diff/Write API manual for Claude Code / Cursor / Antigravity / Codex."
+                        ))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Button {
+                        startIfNeededAndCopyAgentPrompt()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: copiedToast == "PROMPT" ? "checkmark.circle.fill" : "doc.on.clipboard.fill")
+                            Text(
+                                copiedToast == "PROMPT"
+                                    ? Bi("已复制 AI 联机提示词", "AI Prompt Copied!")
+                                    : (isBridgeRunning
+                                        ? Bi("一键复制 AI 联机提示词", "Copy AI Agent Prompt")
+                                        : Bi("启动并复制 AI 联机提示词", "Start & Copy AI Prompt"))
+                            )
+                            .font(.footnote.weight(.semibold))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color.accentColor)
+
+                    Button {
+                        if !isBridgeRunning {
+                            server.start()
+                        }
+                        showPromptPreview = true
+                    } label: {
+                        Text(Bi("预览", "Preview"))
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+            .padding(.vertical, 3)
+
             HStack(spacing: 10) {
                 Image(systemName: "bolt.horizontal.circle.fill")
                     .foregroundStyle(Color.accentColor)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Bi("USB 有线直连（推荐 · 免配环境）", "USB Direct via macOS usbmuxd (Recommended)"))
+                    Text(Bi("USB 数据线直通端口 \(server.boundPort)", "USB Direct via macOS usbmuxd :\(server.boundPort)"))
                         .font(.subheadline.weight(.medium))
                     Text(Bi(
-                        "插上数据线即可直通端口 \(server.boundPort)，无需同一 Wi-Fi，不受路由器隔离影响",
-                        "Tunnels directly to port \(server.boundPort) over USB cable via /var/run/usbmuxd"
+                        "插线即通（解锁手机并信任此电脑），无视校园网/公司路由器 Wi-Fi 隔离",
+                        "Works over USB cable without Wi-Fi; immune to AP/router client isolation"
                     ))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                }
-                Spacer()
-                if isBridgeRunning {
-                    Button {
-                        copyWithFeedback(server.macUSBQuickCommand, label: "CMD")
-                    } label: {
-                        Text(copiedToast == "CMD" ? Bi("已复制", "Copied") : Bi("复制命令", "Copy Cmd"))
-                            .font(.caption2.weight(.semibold))
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
             }
 
@@ -275,9 +327,10 @@ struct AgentBridgeView: View {
                 Image(systemName: "wifi")
                     .foregroundStyle(.blue)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(Bi("局域网读写工作台 / HTTP 地址", "LAN Web Workbench & API"))
+                    Text(Bi("局域网浏览器读写台（免脚本直开）", "LAN Browser Workbench (No Script)"))
                         .font(.subheadline.weight(.medium))
-                    Text(server.lanURLString ?? Bi("启动后显示局域网地址（未连 Wi-Fi 时仍可走 USB）", "Start bridge to view LAN URL (USB works even without Wi-Fi)"))
+                    Text(server.lanURLString.map { "\($0) · " + Bi("用户名留空，密码填 6 位 PIN", "Blank user, password = PIN") }
+                         ?? Bi("启动后显示局域网网址（未连 Wi-Fi 时走 USB 即可）", "Start bridge to view LAN URL (USB works without Wi-Fi)"))
                         .font(.system(.caption2, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
@@ -286,7 +339,7 @@ struct AgentBridgeView: View {
                     Button {
                         copyWithFeedback(url, label: "URL")
                     } label: {
-                        Text(copiedToast == "URL" ? Bi("已复制", "Copied") : Bi("复制", "Copy"))
+                        Text(copiedToast == "URL" ? Bi("已复制", "Copied") : Bi("复制网址", "Copy URL"))
                             .font(.caption2.weight(.semibold))
                     }
                     .buttonStyle(.bordered)
@@ -294,11 +347,11 @@ struct AgentBridgeView: View {
                 }
             }
         } header: {
-            Text(Bi("连接通道（USB / 局域网双模）", "Transport Channels (USB & LAN)"))
+            Text(Bi("一键接入 Mac AI 助手或浏览器", "One-Tap AI Agent & Browser Access"))
         } footer: {
             Text(Bi(
-                "连接数据线后把 6 位 PIN 发给 Mac 端助手（或使用 scripts/erosionx-bridge.py），即可秒查 CSStore2 全机容器、前后快照抓包对比、直改 Plist 隐藏开关并同步 cfprefsd、上传替换文件或一键锁死新发现的开屏广告目录。",
-                "Share the 6-digit PIN with your Mac assistant (or run scripts/erosionx-bridge.py) to explore CSStore2 containers, diff A/B snapshots, patch Plist keys with cfprefsd sync, replace files in-place, or lock newly discovered ad folders."
+                "提示：开启苹果「通用剪贴板（接力 Handoff）」时，在手机上点「一键复制 AI 联机提示词」，直接在 Mac 的 AI 对话框按 ⌘V 粘贴并说出你的需求即可；若更换了 PIN 或切换了读写开关，重新点一次复制即可同步最新状态。",
+                "Tip: With Apple Universal Clipboard (Handoff), tap Copy AI Agent Prompt on iPhone and press ⌘V directly inside your Mac AI assistant chat. Re-copy anytime after rotating PIN or toggling write mode."
             ))
         }
     }
@@ -530,11 +583,19 @@ struct AgentBridgeView: View {
         UIPasteboard.general.string = value
         Haptic.shared.play(.soft)
         copiedToast = label
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) {
             if copiedToast == label {
                 copiedToast = nil
             }
         }
+    }
+
+    private func startIfNeededAndCopyAgentPrompt() {
+        if !isBridgeRunning {
+            server.start()
+        }
+        copyWithFeedback(server.buildAgentPrompt(), label: "PROMPT")
+        Haptic.shared.notify(.success)
     }
 
     private func captureLocalBaseline() {
@@ -597,6 +658,59 @@ struct AgentBridgeView: View {
                         title: Bi("对比抓包失败", "Diff Failed"),
                         body: err.localizedDescription
                     )
+                }
+            }
+        }
+    }
+}
+
+private struct AgentBridgePromptPreviewSheet: View {
+    @ObservedObject var server: AgentBridgeServer
+    @Environment(\.dismiss) private var dismiss
+    @State private var copied = false
+
+    var body: some View {
+        let promptText = server.buildAgentPrompt()
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(Bi(
+                        "将下方完整提示词发送给 Mac 上的任意 AI 编程助手（Antigravity / Claude Code / Cursor / Codex 等），AI 即可免装任何脚本直接通过 USB 数据线或局域网读写、抓包对比。",
+                        "Paste this self-contained prompt into any Mac AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) to grant zero-script USB/LAN read, diff, and write access."
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                    Text(promptText)
+                        .font(.system(.caption2, design: .monospaced))
+                        .textSelection(.enabled)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .padding(16)
+            }
+            .background(Color(.systemGroupedBackground))
+            .navigationTitle(Bi("AI Agent 联机提示词", "AI Agent Prompt"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(Bi("关闭", "Close")) {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        UIPasteboard.general.string = promptText
+                        Haptic.shared.notify(.success)
+                        copied = true
+                    } label: {
+                        Label(
+                            copied ? Bi("已复制", "Copied") : Bi("复制全部", "Copy All"),
+                            systemImage: copied ? "checkmark.circle.fill" : "doc.on.doc"
+                        )
+                        .fontWeight(.semibold)
+                    }
                 }
             }
         }
