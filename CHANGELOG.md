@@ -3,6 +3,24 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.5.0 (Build 10) — 2026-12-25
+
+新增 **「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer` / `AgentBridgeSnapshotEngine`)」** 与零依赖 macOS USB 数据线直连命令行工具 **[`scripts/erosionx-bridge.py`](./scripts/erosionx-bridge.py)**（支持端侧与电脑端联合挖掘系统隐藏开关、去广告规则并实时读写验证）：
+
+1. **免装依赖的 macOS `usbmuxd` USB 数据线直通 + 局域网 Web 读写双模引擎**：
+   - 端侧监听 TCP `18088` 端口，配套 [`scripts/erosionx-bridge.py`](./scripts/erosionx-bridge.py) 直接调用 macOS 原生 `/var/run/usbmuxd` 套接字实现物理数据线毫秒级直连（**无需安装 `brew` / `libimobiledevice` / `iproxy` / `pymobiledevice3`**，彻底无视路由器 AP 隔离或无 Wi-Fi 环境），同时附带局域网暗黑 Web 读写工作台与 `forward` 本地端口转发器；
+   - 每次启动通过 `SecRandomCopyBytes` 动态生成 6 位授权 PIN（支持一键轮换、常量时间比对与连续 8 次错误锁定 30 秒防爆破），支持随时在端侧动态切换「读写全开 / 仅只读」策略，并内置 **约 3 分钟后台抓包保活**（切去系统「设置」或第三方 App 拨动开关时保持 USB 连接不断开）；
+2. **全机 `CSStore2` 容器读写、Plist 无损改键同步 `cfprefsd` 与 `.erosionx.bak` 一键回滚**：
+   - **容器与目录秒级解析**：支持 `<50ms` 枚举全机 `App`、`AppGroup`、`Plugin` 与系统目录，支持 `prefs`、`springboard`、`gestalt`、`logs`、`media`、`app:<BundleID>`、`group:<GroupID>` 快捷路径表达式并按需自动申请沙盒读写句柄；
+   - **二进制/XML Plist 无损读取与逐键写入 (`/api/v1/plist/set` · `plist-set` / `plist-del`)**：基于 `CFBooleanGetTypeID()` 精确保留布尔/整型/浮点/二进制/嵌套字典类型，修改 `Library/Preferences` 下偏好文件前后自动调用 `_CFPreferencesFlushCachesForIdentifier` **双向刷写 `cfprefsd` 内存缓存并派发 Darwin 通知**，改完即刻生效不回弹；
+   - **无零字节窗口原位写入与零空间首次备份 (`/api/v1/write` · `/api/v1/restore-backup`)**：覆盖已有文件默认走 `writeFileAtomically`（`pwrite + F_FULLFSYNC` + 读回校验，完整保留 Inode 与属主权限），首次修改前自动通过 APFS `clonefile()` 零空间留存 `<file>.erosionx.bak`，随时一条 `restore` 命令毫秒级无损回滚；
+   - **开屏广告防重建锁、目录管理与 SQLite 读写**：支持远程一键清空并施加/解除 `0555 + .erosion_adlock` 去广告锁（`adlock lock/unlock`）、`chmod`、`mkdir`、`mv / --copy / --clone`、`rm`、零锁快照 `SQLite` 查询与活跃锁预检 `sql --write`、Darwin 通知发送及远程触发注销（`respring`）；
+   - **防白苹果与隐私硬护栏常驻**：即使在读写全开模式下，仍强制拦截直接覆盖/删除 `com.apple.MobileGestalt.plist`（须走专用槽位校验模块）、原厂双金库备份、容器根目录与容器元数据文件、系统只读分区、活跃写入中的 SQLite WAL 数据库以及钥匙串/私钥/证书文件（自动脱敏密码与 Token 字段）；
+3. **前后快照（Before / After）内存级 Plist 键值与文件抓包对比工作台**：
+   - 支持在手机端「Mac 联机探测与读写桥」页面两步点击（或通过 Mac 端 `snap` + `diff` 命令）对系统 `Preferences`、`SpringBoard` 或任意第三方 App 容器拍摄基准快照 A，触发操作后秒级对比出新增/修改的缓存目录以及精确到具体 `.plist` 键路径的 `oldValue → newValue` 变化，让挖掘未知隐藏开关与新 App 开屏广告目录变成自动化流水线。
+
+---
+
 ## ErosionX v1.4.0 (Build 9) — 2026-12-25
 
 智能合入 **[Kianuni / Erosion-CN v1.0.12 → v1.0.19 (`a6921d6`)](https://github.com/Kianuni/Erosion-CN)** 全部独特新增模块与底层防闪退/防卡死补丁（自动去重桌面布局快照等 `ErosionX` 已有超集模块，并统一适配 `ErosionX v1.3` 原生分组列表与铜橙品牌视觉）：

@@ -16,9 +16,10 @@
 ---
 
 > [!TIP]
-> **ErosionX v1.4.0 五合一全量升级 + 免电脑原生铃声 / 深水区瘦身 / 开屏嗅探 / AI 准入联检（2026-12-25）**：
+> **ErosionX v1.5.0 五合一全量升级 + Mac 联机探测与读写桥 / 免电脑原生铃声 / 深水区瘦身 / 开屏嗅探（2026-12-25）**：
+> - **全新「Mac 联机探测与读写桥」+ 零依赖 macOS `usbmuxd` USB 直连 CLI (`v1.5.0` · [`scripts/erosionx-bridge.py`](./scripts/erosionx-bridge.py))**：无需安装 `brew` / `iproxy`，插上数据线输入动态 6 位 PIN 即可在 Mac 端（或本机工作台）`<50ms` 检索 `CSStore2` 全机容器、执行**前后快照（Before/After）Plist 逐键 Diff 与新缓存目录抓包**、**无损修改 Plist 键值并双向刷写 `cfprefsd`**、无零字节窗口 `pwrite + F_FULLFSYNC` 原位替换文件（首次修改自动 APFS 零空间留存 `.erosionx.bak` 一键回滚）、一键施加 `0555 + .erosion_adlock` 去广告锁与读写 SQLite（内置 `MobileGestalt` / 原厂金库 / 钥匙串防白苹果安全护栏与 3 分钟后台抓包保活）；
 > - **同步合入 [Kianuni / Erosion-CN v1.0.19](https://github.com/Kianuni/Erosion-CN) 全部新特性与底层加固 (`v1.4.0`)**：**免电脑原生来电铃声制作与直写**（音视频裁剪转码 `.m4r` 直写 `Ringtones.plist`）、**Apple 智能准入网关 `gspe1-ssl` 国家码与 5 路分流实测 + 离线 AI 报告解读器**、**未知开屏广告 SDK 魔数嗅探器**（支持预览样本图一键锁死与跨机 JSON 规则共享）、**微信 / Telegram / 短视频深水区专项瘦身**（硬编码跳过聊天数据库与草稿）、**文件管理器同名文件夹「合并导入」+ 页内查找 + 动图/无后缀缓存图查看器**，以及 **`iOS 27.3` `CSStore2` 六组新布局 + 本地载体 `Library` 授权 + `VoiceShortcuts 4097` 秒级熔断排障**；
-> - **全应用 Apple 原生设计语言与铜橙品牌色 (`#CF7D46`) 统一 (`v1.3.0 – v1.3.1`)**：全新模块化「主页」工作台（设备状态卡 + 四列可拖拽常用功能 + 六大原生分区共 32 项工具）、支持路径直达搜索与横向目录面包屑的「文件」页、`MobileGestalt` 清爽分层二级子页面、单句柄零重复消费的高性能全站统一备份恢复中心；
+> - **全应用 Apple 原生设计语言与铜橙品牌色 (`#CF7D46`) 统一 (`v1.3.0 – v1.3.1`)**：全新模块化「主页」工作台（设备状态卡 + 四列可拖拽常用功能 + 六大原生分区共 33 项工具）、支持路径直达搜索与横向目录面包屑的「文件」页、`MobileGestalt` 清爽分层二级子页面、单句柄零重复消费的高性能全站统一备份恢复中心；
 > - **双引擎「电池实验室与温控」+ 防改区四层物理真值容量校准 (`v1.2.0` · 合入 [BattLab v0.1.2](https://github.com/huami1314/BattLab))**：只读解析 45 天 `Analytics-*.ips` 历史衰减曲线、每日充放电区间、15 档 `Ra` 电芯内阻与四项原装换芯验机审计，穿透国行改美版 `LL/A` 精准识别有卡槽版与纯 eSIM 版物理电池设计容量；
 > - **全量合入 [huami1314 / Facet v0.2.6](https://github.com/huami1314/Facet) 全部 12 大 `/var/mobile/Library` 模块 + 快捷指令 (`v1.1.0`)**：
 >   - **高频破限**：**隔空投送（AirDrop）「对所有人开放」永久生效**（免注销当场秒生效，国行/外版通用）、**通话录音提示音静音**（含文件锁与原样还原）、**Apple Watch 跨版本双向配对解锁**（低系统配新表 / 高系统复活老表）；
@@ -87,7 +88,7 @@ https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json
 
 ### 方式二：手动下载 IPA 签名安装
 
-1. 前往 [Releases 页面](https://github.com/Su-cyber-art/ErosionX/releases/latest) 下载最新的 `ErosionX_v1.0.0_Bilingual.ipa`。
+1. 前往 [Releases 页面](https://github.com/Su-cyber-art/ErosionX/releases/latest) 下载最新的 `ErosionX_v1.5.0_Bilingual.ipa`。
 2. 使用上述签名工具安装至设备；首次运行可在「主页」日志确认已成功识别 `App Group`。
 3. 详细使用说明与原厂状态恢复教程请查阅：
    - 📘 [USAGE_GUIDE.md（安装与使用指南）](./USAGE_GUIDE.md)

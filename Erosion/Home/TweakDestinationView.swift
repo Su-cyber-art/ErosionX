@@ -74,6 +74,8 @@ struct TweakDestinationView: View {
             AppGroupHubView()
         case .voiceMemosAI:
             VoiceMemosAIView()
+        case .agentBridge:
+            AgentBridgeView()
         }
     }
 }

@@ -145,6 +145,7 @@ private enum FMRootSectionID: CaseIterable, Identifiable {
 
 private enum FMRootDestination {
     case goToPathSheet
+    case agentBridge
     case adCacheBlocker
     case directory(url: URL, isContainer: Bool, shouldGrant: Bool)
 }
@@ -184,6 +185,16 @@ struct FMRootView: View {
                 subtitle: Bi("输入 /var/... 绝对路径或读取剪贴板", "Enter /var/... path or open from clipboard"),
                 keywords: "goto path jump var private",
                 destination: .goToPathSheet
+            ),
+            FMRootEntry(
+                id: "agent-bridge",
+                section: .quickAccess,
+                symbol: "cable.connector.horizontal",
+                tint: Color.accentColor,
+                title: Bi("Mac 联机探测与读写桥", "Mac USB & LAN Agent Bridge"),
+                subtitle: Bi("USB / 局域网动态 PIN 联机读写容器、Plist 无损改键与前后快照抓包", "USB/LAN PIN-guarded container R/W, Plist patching & A/B snapshot diff"),
+                keywords: "mac usb bridge usbmuxd diff plist write 联机 读写 抓包 快照",
+                destination: .agentBridge
             ),
             FMRootEntry(
                 id: "adblocker",
@@ -466,6 +477,17 @@ struct FMRootView: View {
                 }
             }
             .tint(.primary)
+        case .agentBridge:
+            NavigationLink {
+                AgentBridgeView()
+            } label: {
+                entryRowContent(
+                    symbol: entry.symbol,
+                    tint: entry.tint,
+                    title: entry.title,
+                    subtitle: entry.subtitle
+                )
+            }
         case .adCacheBlocker:
             NavigationLink {
                 AdCacheBlockerView()

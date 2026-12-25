@@ -9,7 +9,7 @@ nonisolated enum TweakItemID: String, CaseIterable, Identifiable, Hashable {
     case launchImages, walletCard, appBadges, carPlayWallpaper, customRingtones, appNotificationSounds, appGroupHub
     case unifiedBackups, appDataBackup, cacheCleaner, adCacheBlocker
     case powerTelemetry, crashDiagnostics, aiGatewayDiagnostics, voiceMemosAI
-    case mobileGestalt, sandboxTokens, configSupervision, fileOperations
+    case mobileGestalt, sandboxTokens, configSupervision, fileOperations, agentBridge
 
     var id: String { rawValue }
 }
@@ -37,7 +37,7 @@ nonisolated enum TweakCategoryID: String, CaseIterable, Identifiable, Hashable {
         case .apps: Bi("钱包、车载、角标与通知铃声", "Wallet, CarPlay, badges and sounds")
         case .backupsAndClean: Bi("备份还原、应用存档与缓存清理", "Restore backups, manage saves and clear caches")
         case .diagnostics: Bi("电池、温控、崩溃日志与 AI 体检", "Battery, thermals, crash logs and AI checks")
-        case .advanced: Bi("MobileGestalt、系统配置与文件操作", "MobileGestalt, profiles and file operations")
+        case .advanced: Bi("Mac 联机读写桥、MobileGestalt、配置与文件操作", "Mac Agent Bridge, MobileGestalt, profiles and file operations")
         }
     }
 
@@ -390,6 +390,16 @@ struct TweakCatalog {
             ),
 
             // advanced
+            TweakItemSpec(
+                id: .agentBridge,
+                category: .advanced,
+                symbol: "cable.connector.horizontal",
+                tint: .accentColor,
+                title: Bi("Mac 联机探测与读写桥", "Mac USB & LAN Agent Bridge"),
+                shortTitle: Bi("Mac 联机桥", "Mac Bridge"),
+                subtitle: Bi("USB / 局域网动态 PIN 读写全机容器、Plist 改键刷缓存、锁广告与前后快照抓包", "USB/LAN PIN-guarded container R/W, Plist patching + cfprefsd sync, ad-lock & A/B snapshot diff"),
+                keywords: "mac usb bridge usbmuxd diff plist sqlite write 联机 读写 探测 抓包 快照 对比 改键"
+            ),
             TweakItemSpec(
                 id: .mobileGestalt,
                 category: .advanced,
