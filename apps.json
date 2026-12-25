@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.5.2",
-      "buildVersion": "12",
-      "versionDate": "2026-12-25T09:33:03Z",
-      "versionDescription": "## ErosionX v1.5.2 (Build 12) — 极简纯粹「联机数据桥」与仓库 `AGENT.md` 规范\n\n### 更新内容 / Changes\n\n1. **端侧「联机数据桥 (`Data Bridge`)」极简化**\n   - 移除应用内所有 AI 提示词生成/预览、本机快照抓包对比面板及多余业务说明，仅保留纯净的 Apple 原生 **「数据通路开关 + USB 端口 (`18088`) / 局域网地址 + 动态 6 位 PIN + 读写/自动备份/后台保活开关 + 请求记录」**。\n2. **新增仓库根目录 `AGENT.md` / `AGENTS.md` 操作规范**\n   - 将 `usbmuxd` 数据线直连与 HTTP/JSON 跨容器文件读写接口文档完整写入仓库 `AGENT.md`，供仓库内工作的 AI 智能体自动读取调用。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.2/ErosionX_v1.5.2_Bilingual.ipa",
-      "size": 9418527,
+      "version": "1.5.3",
+      "buildVersion": "13",
+      "versionDate": "2026-12-25T18:48:12Z",
+      "versionDescription": "## ErosionX v1.5.3 (Build 13)\n\n### 联机数据桥：灵动岛动态 PIN 悬浮 & 后台永久常驻保活\n\n1. **灵动岛（Dynamic Island）动态 6 位 PIN 实时展示 (`ErosionBridgeWidget`)**：\n   - 当「联机数据桥」开启并切至后台或桌面时，自动将当前 **6 位动态 PIN** 悬浮固定在灵动岛右侧（左侧显示在线状态绿点与铜橙数据桥图标，前台浏览本应用时系统自动收起不遮挡界面）。\n   - 长按展开灵动岛（或查看锁屏实时活动卡片）可直观查看动态 PIN、当前 `读写 / 只读` 状态及 USB / 局域网监听端口，并提供免进主应用的 **「换码 (PIN)」** 与 **「停止 (Stop)」** 快捷按钮；轻点灵动岛可直接跳回「联机数据桥」页面。\n2. **后台永久常驻保持连接（直至手动停止或杀死应用）**：\n   - 移除旧版切后台约 3 分钟自动断开的超时限制，升级为零音量 `.mixWithOthers` 内存静音 PCM 常驻保活（**不打断任何音乐/视频/通话，不压低音量，也不占用控制中心媒体卡片**，来电中断结束后自动恢复）。\n   - 只要未手动点击「停止」或上划强杀 App，切到任意应用或锁屏期间 USB (`usbmuxd :18088`) 与局域网连接及当前 PIN 均永久保持有效；当手动停止或杀死应用时立即清理并收起灵动岛。\n3. **细节修复**：\n   - 修复「联机数据桥」页面 USB 端口号受系统区域数字格式影响显示千分位逗号（`18,088` → `18088`）的问题。\n\n---\n\n### Data Bridge: Dynamic Island Live PIN & Permanent Background Keep-Alive\n\n- **Dynamic Island Live PIN (`ActivityKit` + `WidgetKit`)**: Automatically pins the active 6-digit Data Bridge PIN onto the Dynamic Island whenever `ErosionX` moves to the background. Long-press the Dynamic Island to view R/W status, USB/LAN endpoints, rotate the PIN (`PIN`), or stop the server (`Stop`) in-place without opening the app.\n- **Permanent Background Connection**: Replaced the old ~3-minute `beginBackgroundTask` timeout with a zero-volume `.mixWithOthers` in-memory silent PCM loop that keeps TCP `:18088` alive indefinitely across app switches and Lock Screen until manually stopped or force-killed.",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.3/ErosionX_v1.5.3_Bilingual.ipa",
+      "size": 9474140,
       "versions": [
+        {
+          "version": "1.5.3",
+          "buildVersion": "13",
+          "date": "2026-12-25T18:48:12Z",
+          "localizedDescription": "## ErosionX v1.5.3 (Build 13)\n\n### 联机数据桥：灵动岛动态 PIN 悬浮 & 后台永久常驻保活\n\n1. **灵动岛（Dynamic Island）动态 6 位 PIN 实时展示 (`ErosionBridgeWidget`)**：\n   - 当「联机数据桥」开启并切至后台或桌面时，自动将当前 **6 位动态 PIN** 悬浮固定在灵动岛右侧（左侧显示在线状态绿点与铜橙数据桥图标，前台浏览本应用时系统自动收起不遮挡界面）。\n   - 长按展开灵动岛（或查看锁屏实时活动卡片）可直观查看动态 PIN、当前 `读写 / 只读` 状态及 USB / 局域网监听端口，并提供免进主应用的 **「换码 (PIN)」** 与 **「停止 (Stop)」** 快捷按钮；轻点灵动岛可直接跳回「联机数据桥」页面。\n2. **后台永久常驻保持连接（直至手动停止或杀死应用）**：\n   - 移除旧版切后台约 3 分钟自动断开的超时限制，升级为零音量 `.mixWithOthers` 内存静音 PCM 常驻保活（**不打断任何音乐/视频/通话，不压低音量，也不占用控制中心媒体卡片**，来电中断结束后自动恢复）。\n   - 只要未手动点击「停止」或上划强杀 App，切到任意应用或锁屏期间 USB (`usbmuxd :18088`) 与局域网连接及当前 PIN 均永久保持有效；当手动停止或杀死应用时立即清理并收起灵动岛。\n3. **细节修复**：\n   - 修复「联机数据桥」页面 USB 端口号受系统区域数字格式影响显示千分位逗号（`18,088` → `18088`）的问题。\n\n---\n\n### Data Bridge: Dynamic Island Live PIN & Permanent Background Keep-Alive\n\n- **Dynamic Island Live PIN (`ActivityKit` + `WidgetKit`)**: Automatically pins the active 6-digit Data Bridge PIN onto the Dynamic Island whenever `ErosionX` moves to the background. Long-press the Dynamic Island to view R/W status, USB/LAN endpoints, rotate the PIN (`PIN`), or stop the server (`Stop`) in-place without opening the app.\n- **Permanent Background Connection**: Replaced the old ~3-minute `beginBackgroundTask` timeout with a zero-volume `.mixWithOthers` in-memory silent PCM loop that keeps TCP `:18088` alive indefinitely across app switches and Lock Screen until manually stopped or force-killed.",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.3/ErosionX_v1.5.3_Bilingual.ipa",
+          "size": 9474140,
+          "sha256": "a3ddd542efcb0004d955544a3ba9679ea231c8c4de025f48decb2b3e6ac6a143",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.5.2",
           "buildVersion": "12",
@@ -101,16 +111,6 @@
           "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.2.0/ErosionX_v1.2.0_Bilingual.ipa",
           "size": 8861911,
           "sha256": "003fb72005bd6b44fd5ac377e55ef12024ad5404a3f47497aa95f6e0df1f2040",
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.2",
-          "buildVersion": "5",
-          "date": "2026-12-23T00:04:03Z",
-          "localizedDescription": "## ErosionX v1.1.2 (Build 5) — 极简双 Tab 首页与原生半屏终端抽屉\n\n### 信息架构与交互升级\n- **功能工作台正式升格为首屏【主页】（极简对称双 Tab：`主页` | `文件`）**：\n  - 启动应用第一眼即直达「常用直达磁贴 + 6 大功能分区卡片 + 原生全局搜索」，彻底取消启动先看半屏黑底日志框的历史调试布局。\n  - 首屏状态告警改为**按需浮现**（仅在存在待还原存档、LiveContainer 缺少可用组或误选已修补路由时提醒），日常正常状态下 **0 占屏干扰**。\n- **全新 iOS 原生半屏/全屏运行终端抽屉（`ConsoleDrawerSheet`）**：\n  - 在「主页」与「文件」导航栏右上角（以及「文件」页底部状态胶囊）点击 `>_` 即可用原生半屏抽屉（`.presentationDetents([.medium, .large])`）拉起终端，边操作边看实时输出；\n  - 抽屉内统一整合 **「核心运行日志」** 与 **「美化与偏好流水」** 双分段切换、当前激活沙盒路由与设备系统摘要、快捷 **「注销 (Respring)」** 按钮及复制/分享/清空菜单。\n- **防误触安全收纳**：将低频高危的「一键恢复原机出厂参数」安全移入右上角「设置 → 设备操作与原厂恢复」分区。",
-          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.2/ErosionX_v1.1.2_Bilingual.ipa",
-          "size": 8741313,
-          "sha256": "e86275090ec4008137439eb24c4beb275a051b7c6d12907dedd7f9cabe80a107",
           "minOSVersion": "26.0"
         }
       ]
