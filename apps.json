@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.5.1",
-      "buildVersion": "11",
-      "versionDate": "2026-12-25T09:11:10Z",
-      "versionDescription": "## ErosionX v1.5.1 (Build 11) — 免脚本一键复制 AI Agent 联机读写与抓包提示词\n\n### 本次升级 / What's New\n\n- **彻底告别外部脚本依赖：应用内新增「一键复制 AI 联机提示词」（含全文预览弹窗）**\n  - 通过 IPA 或软件源安装的用户无需克隆代码仓库、无需寻找任何 `.py` 脚本，也无需安装 `brew` / `iproxy` / `pymobiledevice3`；\n  - 插上数据线（或连入同一 Wi-Fi）后进入 **「Mac 联机探测与读写桥」**，直接点击 **「启动并复制 AI 联机提示词」**（或运行中点击 **「一键复制 AI 联机提示词」**），即可把包含 **当前动态 6 位 PIN、实时读写与自动 `.erosionx.bak` 备份策略、20 行 macOS 原生 `/var/run/usbmuxd` 标准库 Python 直通代码、快捷路径表达式与全套读取 / 前后快照 Diff / Plist 无损改键同步 `cfprefsd` / 去广告锁 / 回滚接口规范** 的完整提示词复制到剪贴板；\n  - 配合苹果「通用剪贴板（接力 Handoff）」，在 Mac 上的 **Antigravity / Claude Code / Cursor / Codex / Windsurf** 对话框直接 `⌘V` 粘贴并说出需求，AI 即可在 1 秒内连上真机帮你抓包挖新开关、锁开屏广告或修改容器配置；同一 Wi-Fi 下亦支持浏览器免脚本直连网页工作台。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.1/ErosionX_v1.5.1_Bilingual.ipa",
-      "size": 9469565,
+      "version": "1.5.2",
+      "buildVersion": "12",
+      "versionDate": "2026-12-25T09:33:03Z",
+      "versionDescription": "## ErosionX v1.5.2 (Build 12) — 极简纯粹「联机数据桥」与仓库 `AGENT.md` 规范\n\n### 更新内容 / Changes\n\n1. **端侧「联机数据桥 (`Data Bridge`)」极简化**\n   - 移除应用内所有 AI 提示词生成/预览、本机快照抓包对比面板及多余业务说明，仅保留纯净的 Apple 原生 **「数据通路开关 + USB 端口 (`18088`) / 局域网地址 + 动态 6 位 PIN + 读写/自动备份/后台保活开关 + 请求记录」**。\n2. **新增仓库根目录 `AGENT.md` / `AGENTS.md` 操作规范**\n   - 将 `usbmuxd` 数据线直连与 HTTP/JSON 跨容器文件读写接口文档完整写入仓库 `AGENT.md`，供仓库内工作的 AI 智能体自动读取调用。",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.2/ErosionX_v1.5.2_Bilingual.ipa",
+      "size": 9418527,
       "versions": [
+        {
+          "version": "1.5.2",
+          "buildVersion": "12",
+          "date": "2026-12-25T09:33:03Z",
+          "localizedDescription": "## ErosionX v1.5.2 (Build 12) — 极简纯粹「联机数据桥」与仓库 `AGENT.md` 规范\n\n### 更新内容 / Changes\n\n1. **端侧「联机数据桥 (`Data Bridge`)」极简化**\n   - 移除应用内所有 AI 提示词生成/预览、本机快照抓包对比面板及多余业务说明，仅保留纯净的 Apple 原生 **「数据通路开关 + USB 端口 (`18088`) / 局域网地址 + 动态 6 位 PIN + 读写/自动备份/后台保活开关 + 请求记录」**。\n2. **新增仓库根目录 `AGENT.md` / `AGENTS.md` 操作规范**\n   - 将 `usbmuxd` 数据线直连与 HTTP/JSON 跨容器文件读写接口文档完整写入仓库 `AGENT.md`，供仓库内工作的 AI 智能体自动读取调用。",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.2/ErosionX_v1.5.2_Bilingual.ipa",
+          "size": 9418527,
+          "sha256": "98c4ff5dd3468a3ca9f259e18cf6e7ae02c2ce49f09a7cb24ce68a23e4f6798b",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.5.1",
           "buildVersion": "11",
@@ -101,16 +111,6 @@
           "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.2/ErosionX_v1.1.2_Bilingual.ipa",
           "size": 8741313,
           "sha256": "e86275090ec4008137439eb24c4beb275a051b7c6d12907dedd7f9cabe80a107",
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.1",
-          "buildVersion": "4",
-          "date": "2026-12-22T23:53:32Z",
-          "localizedDescription": "## ErosionX v1.1.1 (Build 4) — Apple 原生工作台界面重构\n\n### UI / UX 重构升级\n- **采用 Apple 原生组件重构「功能修改」工作台（告别纯文字大长列表）**：\n  - **原生双列分区卡片工作台（Apple「提醒事项 / 快捷指令」Bento 风格）**：默认一屏展示顶部的 **「常用直达」双列磁贴** 与 **6 大「功能分区」原生圆角卡片**（带渐变圆环 SF Symbol 图标与实时功能数量角标），点击任意分区推入仅 4–6 项的清爽二级页面，无需在 30 多行的纯文字大列表中反复上下翻找。\n  - **原生 iOS「设置」风格列表项与布局切换**：所有功能均配备标准 `30×30` 连续曲率圆角（`style: .continuous`）渐变色 SF Symbol 图标徽章 + 主标题 + 单行功能摘要；右上角原生工具栏 `Menu` 支持随时在 **「分区卡片工作台」** 与 **「系统设置分组列表」** 之间一键切换。\n  - **原生 `.searchable` 全局实时搜索 + 自定义常用置顶**：输入中英文关键词（如 `状态栏`、`eSIM`、`VPN`、`录音`、`卡面`）即刻跨分类筛选直达；支持左滑或长按原生 `.contextMenu` 自由将任意高频功能固定到顶部常用直达面板。\n- **统一「文件浏览」与全局 `TabView` 原生图标排版**：\n  - 升级为 iOS 18+/26+ 原生 `Tab` + `.tabViewStyle(.sidebarAdaptable)`（适配 iPhone 液态玻璃悬浮底栏与 iPad 自适应顶栏/侧栏），并为「文件浏览」全部目录入口补齐对齐的原生 SF Symbol 图标。",
-          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.1/ErosionX_v1.1.1_Bilingual.ipa",
-          "size": 8731119,
-          "sha256": "7ed07dcc02d9b18c44dee715eb8654ff5f2e4f34f55aeefcc255273751e416df",
           "minOSVersion": "26.0"
         }
       ]
