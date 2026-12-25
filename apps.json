@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.4.0",
-      "buildVersion": "9",
-      "versionDate": "2026-12-25T08:01:52Z",
-      "versionDescription": "## ErosionX v1.4.0 (Build 9)\n\n智能合入 **[Kianuni / Erosion-CN v1.0.12 → v1.0.19 (`a6921d6`)](https://github.com/Kianuni/Erosion-CN)** 全部独特新增模块与底层防闪退/防卡死补丁（自动去重桌面布局快照等 `ErosionX` 已有超集模块，并全面适配 `ErosionX` 原生分组列表与 `#CF7D46` 铜橙品牌视觉，主页扩展至 **32 项原生工具**）：\n\n### ✨ 新增功能模块\n- **🎵 免电脑原生来电铃声直写 (`RingtoneMakerView`)**：直接导入 `MP3 / M4A / WAV / FLAC` 音频或 `MP4 / MOV` 视频提取伴音，端侧裁剪（`≤ 38s`）并编码为苹果标准 AAC `.m4r`，直接注册写入 `/private/var/mobile/Media/iTunes_Control/iTunes/Ringtones.plist`（首次写入自动备份 `OriginalRingtonesBackup.plist`，支持试听、分享导出、移除与一键还原）。\n- **🌐 Apple 智能准入国家码与离线报告三联检 (`AppleIntelligenceDiagView`)**：\n  1. **本机实时基线**：同屏核验 `Apple Intelligence` 总开关、生效地区码/型号、`green-tea` 门禁、系统 `Locale` 地区与 `SiriHub` 冲突；\n  2. **准入网关与 5 路分流实测**：按需探测 `gspe1-ssl.ls.apple.com/pep/gcc` 苹果服务端判定国家码（含 `iOS 27.2+` TLS 证书固定 MitM 排障提醒）、国内直连防全局代理泄漏、`ChatGPT` 出口落点、`guzzoni` 与 `Apple PCC` 盲签名/边缘中继握手延迟；\n  3. **离线 `Apple_Intelligence_Report.json` 解读器**：纯本地解析系统导出的 AI 隐私报告，直观区分端侧本地模型（`On-Device`）与海外 `Apple PCC` 云端调用明细。\n- **🕵️ 开屏广告未知 SDK 魔数嗅探器与跨机 JSON 规则共享 (`AdSmartSnifferSheet`)**：扫描尚未收录的第三方开屏目录与无扩展名图片/视频广告缓存，支持在应用内直接预览样本图后一键加入监控并施加 `0555 + .erosion_adlock` 防重建锁，支持自定义规则跨设备 `JSON` 导入导出、`O(1)` 增量同步及新增菜鸟视频开屏缓存规则。\n- **🧹 微信 / Telegram / 短视频「深水区」专项安全瘦身 (`DeepAppSlimmingView`)**：在「容器缓存清理」新增分段模式，专清微信小程序包、视频号流缓存（含 32 位账号目录）、Telegram `postbox/media` 媒体缓存及抖音/TikTok/小红书/B 站/QQ 流缓冲与 `Gecko` H5 热更包；硬编码强制跳过所有 `.sqlite / .db / WCDB` 聊天数据库、登录态与本地草稿。\n\n### 📂 文件管理器与分流规则升级\n- **同名文件夹「合并导入」**：导入同名文件夹时支持选择 **「合并（覆盖同名文件，保留其余）」**，内置递归安全预检、SQLite `-wal/-shm/-journal` 伴随集保护与异常全量自动回滚。\n- **内置动图/无后缀缓存图查看器 (`ImageViewer`) 与页内查找 (`TextViewer`)**：支持动态 `GIF / WebP / APNG`、`HEIC / AVIF / PNG / JPEG` 及无后缀魔数图片缩放预览与对比度背景切换；文本查看器接入 iOS 原生页内查找导航栏；「目录深度分析」支持一键跳转并高亮定位目标文件。\n- **`AppleFlow v1.0.5` 分流规则同步**：共享组分流生成器补充 `smp-device-content.apple.com`、`mask-api.fe2.apple-dns.net`、`apple-relay.mask.apple-dns.net`、`apple-carry-relay.cloudflare.com` 等最新域名。\n\n### 🛡️ 底层沙盒、`CSStore2` 与防卡死加固\n- **`iOS 27.3` `CSStore2` 新布局**：新增 `27.3b..27.3t` 六组 `0x25c / 0x260` 二进制记录布局，保障 `iOS 27.3+` 极速容器与应用名索引。\n- **本地载体 `/var/mobile/Library` 授权与 `VoiceShortcuts 4097` 秒级熔断**：新增 `Documents/.CarrierMarker_DoNotDelete` 本地载体 + `stat()` 直取 `Library` Inode 授权；遇到证书缺 `Siri` 权限（如全能签/轻松签未勾选「使用证书 Bundle ID」走通配符描述文件）或卸载系统「快捷指令」导致 `NSCocoaErrorDomain 4097` 中断时毫秒级唤醒熔断（`result: -8`）并给出精准修复步骤，不再卡死超时。\n- **`MobileGestalt` 异步授权与备份构建号展示**：首次进入 `MobileGestalt` 改为 `grantAccessAsync` 后台异步获取权限，原厂备份副标题实时展示备份时的系统构建号（`CacheVersion`），并补充零售版 `Metal 性能 HUD` 开发者签名/TestFlight 作用域说明。",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.4.0/ErosionX_v1.4.0_Bilingual.ipa",
-      "size": 9236480,
+      "version": "1.5.0",
+      "buildVersion": "10",
+      "versionDate": "2026-12-25T08:55:39Z",
+      "versionDescription": "## ErosionX v1.5.0 (Build 10) — Mac 联机探测与读写桥 & 前后快照抓包引擎\n\n### 核心更新 / Highlights\n\n1. **全新「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer`)」+ 零依赖 macOS USB 直连 CLI (`scripts/erosionx-bridge.py`)**\n   - **免装任何依赖的数据线直连**：直接基于 macOS 原生 `/var/run/usbmuxd` 套接字直通手机端 `18088` 端口（无需安装 `brew` / `libimobiledevice` / `iproxy` / `pymobiledevice3`，不受 Wi-Fi 隔离限制），同时支持局域网暗黑 Web 读写工作台与 `forward` 本地端口映射；\n   - **动态 6 位 PIN 锁与后台 3 分钟抓包保活**：每次启动随机生成 6 位 PIN（常量时间校验 + 8 次防爆破锁定），端侧可随时动态切换「读写全开 / 仅只读」模式；支持切到系统「设置」或目标 App 触发改动期间保持 USB 连接不断开。\n\n2. **全机容器安全读写、Plist 无损改键刷 `cfprefsd` 与 `.erosionx.bak` 零空间一键回滚**\n   - **快捷路径与 `<50ms` `CSStore2` 容器图谱**：支持 `prefs`、`springboard`、`gestalt`、`logs`、`media`、`app:<BundleID>`、`group:<GroupID>` 快捷寻址并自动按需申请沙盒读写句柄；\n   - **二进制/XML Plist 无损读取与逐键修改 (`plist-set` / `plist-del`)**：严格保留 `CFBoolean` / 整型 / 浮点 / 嵌套结构，修改 `Library/Preferences` 前后自动调用 `_CFPreferencesFlushCachesForIdentifier` **双向同步 `cfprefsd` 缓存并派发 Darwin 通知**；\n   - **原位落盘与零空间备份 (`put` / `restore`)**：覆盖文件默认采用 `pwrite + F_FULLFSYNC` 无零字节窗口原位写入并读回校验（保留 Inode 与属主权限），首次修改前自动通过 APFS `clonefile()` 生成 `.erosionx.bak`，随时一条 `restore` 命令无损还原；\n   - **去广告锁、目录操作与 SQLite 读写**：支持远程一键清空并施加/解除 `0555 + .erosion_adlock` 开屏广告防重建锁（`adlock lock/unlock`）、`chmod`、`mkdir`、`mv / --copy / --clone`、`rm`、零锁快照 SQLite 查询与活跃锁预检 `sql --write`、Darwin 通知及远程注销（`respring`）；\n   - **常驻防白苹果与隐私护栏**：强制保护 `com.apple.MobileGestalt.plist`（仅限专用模块安全槽位写入）、原厂安全备份双金库、容器根目录与元数据文件、活跃占用的 SQLite WAL 数据库及钥匙串/私钥文件。\n\n3. **前后快照（Before / After）Plist 逐键 Diff 与新目录抓包工作台（本机 + Mac 双端可用）**\n   - 支持一键拍摄 `Preferences`、`SpringBoard` 或任意第三方应用容器的内存基准快照 A，在拨动系统开关或触发一次开屏广告后秒级对比出新增/修改的文件目录与精确到 `.plist` 键路径的 `oldValue → newValue` 差异，大幅加速新隐藏功能与去广告规则挖掘。\n\n### 入口位置 / Entry Points\n- **主页** → **高级工具** → **Mac 联机探测与读写桥**\n- **文件** → **快捷访问** → **Mac 联机探测与读写桥**",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.0/ErosionX_v1.5.0_Bilingual.ipa",
+      "size": 9449991,
       "versions": [
+        {
+          "version": "1.5.0",
+          "buildVersion": "10",
+          "date": "2026-12-25T08:55:39Z",
+          "localizedDescription": "## ErosionX v1.5.0 (Build 10) — Mac 联机探测与读写桥 & 前后快照抓包引擎\n\n### 核心更新 / Highlights\n\n1. **全新「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer`)」+ 零依赖 macOS USB 直连 CLI (`scripts/erosionx-bridge.py`)**\n   - **免装任何依赖的数据线直连**：直接基于 macOS 原生 `/var/run/usbmuxd` 套接字直通手机端 `18088` 端口（无需安装 `brew` / `libimobiledevice` / `iproxy` / `pymobiledevice3`，不受 Wi-Fi 隔离限制），同时支持局域网暗黑 Web 读写工作台与 `forward` 本地端口映射；\n   - **动态 6 位 PIN 锁与后台 3 分钟抓包保活**：每次启动随机生成 6 位 PIN（常量时间校验 + 8 次防爆破锁定），端侧可随时动态切换「读写全开 / 仅只读」模式；支持切到系统「设置」或目标 App 触发改动期间保持 USB 连接不断开。\n\n2. **全机容器安全读写、Plist 无损改键刷 `cfprefsd` 与 `.erosionx.bak` 零空间一键回滚**\n   - **快捷路径与 `<50ms` `CSStore2` 容器图谱**：支持 `prefs`、`springboard`、`gestalt`、`logs`、`media`、`app:<BundleID>`、`group:<GroupID>` 快捷寻址并自动按需申请沙盒读写句柄；\n   - **二进制/XML Plist 无损读取与逐键修改 (`plist-set` / `plist-del`)**：严格保留 `CFBoolean` / 整型 / 浮点 / 嵌套结构，修改 `Library/Preferences` 前后自动调用 `_CFPreferencesFlushCachesForIdentifier` **双向同步 `cfprefsd` 缓存并派发 Darwin 通知**；\n   - **原位落盘与零空间备份 (`put` / `restore`)**：覆盖文件默认采用 `pwrite + F_FULLFSYNC` 无零字节窗口原位写入并读回校验（保留 Inode 与属主权限），首次修改前自动通过 APFS `clonefile()` 生成 `.erosionx.bak`，随时一条 `restore` 命令无损还原；\n   - **去广告锁、目录操作与 SQLite 读写**：支持远程一键清空并施加/解除 `0555 + .erosion_adlock` 开屏广告防重建锁（`adlock lock/unlock`）、`chmod`、`mkdir`、`mv / --copy / --clone`、`rm`、零锁快照 SQLite 查询与活跃锁预检 `sql --write`、Darwin 通知及远程注销（`respring`）；\n   - **常驻防白苹果与隐私护栏**：强制保护 `com.apple.MobileGestalt.plist`（仅限专用模块安全槽位写入）、原厂安全备份双金库、容器根目录与元数据文件、活跃占用的 SQLite WAL 数据库及钥匙串/私钥文件。\n\n3. **前后快照（Before / After）Plist 逐键 Diff 与新目录抓包工作台（本机 + Mac 双端可用）**\n   - 支持一键拍摄 `Preferences`、`SpringBoard` 或任意第三方应用容器的内存基准快照 A，在拨动系统开关或触发一次开屏广告后秒级对比出新增/修改的文件目录与精确到 `.plist` 键路径的 `oldValue → newValue` 差异，大幅加速新隐藏功能与去广告规则挖掘。\n\n### 入口位置 / Entry Points\n- **主页** → **高级工具** → **Mac 联机探测与读写桥**\n- **文件** → **快捷访问** → **Mac 联机探测与读写桥**",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.0/ErosionX_v1.5.0_Bilingual.ipa",
+          "size": 9449991,
+          "sha256": "bf3c6065a7ec70be723b467ba0023901ddb0e6c4bb1456d940ecb8dbb1f88a71",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.4.0",
           "buildVersion": "9",
@@ -101,16 +111,6 @@
           "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.0/ErosionX_v1.1.0_Bilingual.ipa",
           "size": 8689797,
           "sha256": "15fd8d56ec6572d97ea9c56025117d9c5d15a66ad3e371f715455b2d8b9ab537",
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.0.1",
-          "buildVersion": "2",
-          "date": "2026-12-22T21:24:33Z",
-          "localizedDescription": "## ErosionX v1.0.1 (Build 2)\n\n### Bug 修复 / Fixes\n- **修复「漏洞路由与沙盒令牌」切换分段选择器时「当前激活策略」滞后一步（对应不上）的 UI 状态同步 Bug**：\n  - 原 `SandboxTokenView` 使用 `@State` + `.onChange` 写入 `NSUserDefaults`，导致 SwiftUI 在 `.onChange` 执行前先完成 `body` 渲染，「当前激活策略」始终显示上一次选中的旧策略；\n  - 现重构为 `@AppStorage(\"ErosionX.access.route.v1\")` + 同步自定义 `Binding<Int>`，点击或滑动切换 `Auto` / `splork` / `worse_query` 的同一渲染帧即刻同步更新底层路由、释放旧句柄，并实时刷新 `漏洞路由与沙盒令牌` 页面、`设置` 页副标题及主页状态横幅。\n- **Fixed off-by-one route display lag in `SandboxTokenView`**:\n  - Replaced `@State` + `.onChange` with `@AppStorage(\"ErosionX.access.route.v1\")` and a synchronous `Binding<Int>` so tapping or dragging across `Auto` / `splork` / `worse_query` updates the active strategy label, underlying route, Settings subtitle, and Home status banner in the exact same render pass.",
-          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.0.1/ErosionX_v1.0.1_Bilingual.ipa",
-          "size": 7399160,
-          "sha256": "b7400b97747055a7f1fb9710f8c50ce135af4d3d85d99d1d1b9e89fe93df44a4",
           "minOSVersion": "26.0"
         }
       ]
