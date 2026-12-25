@@ -26,13 +26,23 @@
         ],
         "privacy": {}
       },
-      "version": "1.5.0",
-      "buildVersion": "10",
-      "versionDate": "2026-12-25T08:55:39Z",
-      "versionDescription": "## ErosionX v1.5.0 (Build 10) — Mac 联机探测与读写桥 & 前后快照抓包引擎\n\n### 核心更新 / Highlights\n\n1. **全新「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer`)」+ 零依赖 macOS USB 直连 CLI (`scripts/erosionx-bridge.py`)**\n   - **免装任何依赖的数据线直连**：直接基于 macOS 原生 `/var/run/usbmuxd` 套接字直通手机端 `18088` 端口（无需安装 `brew` / `libimobiledevice` / `iproxy` / `pymobiledevice3`，不受 Wi-Fi 隔离限制），同时支持局域网暗黑 Web 读写工作台与 `forward` 本地端口映射；\n   - **动态 6 位 PIN 锁与后台 3 分钟抓包保活**：每次启动随机生成 6 位 PIN（常量时间校验 + 8 次防爆破锁定），端侧可随时动态切换「读写全开 / 仅只读」模式；支持切到系统「设置」或目标 App 触发改动期间保持 USB 连接不断开。\n\n2. **全机容器安全读写、Plist 无损改键刷 `cfprefsd` 与 `.erosionx.bak` 零空间一键回滚**\n   - **快捷路径与 `<50ms` `CSStore2` 容器图谱**：支持 `prefs`、`springboard`、`gestalt`、`logs`、`media`、`app:<BundleID>`、`group:<GroupID>` 快捷寻址并自动按需申请沙盒读写句柄；\n   - **二进制/XML Plist 无损读取与逐键修改 (`plist-set` / `plist-del`)**：严格保留 `CFBoolean` / 整型 / 浮点 / 嵌套结构，修改 `Library/Preferences` 前后自动调用 `_CFPreferencesFlushCachesForIdentifier` **双向同步 `cfprefsd` 缓存并派发 Darwin 通知**；\n   - **原位落盘与零空间备份 (`put` / `restore`)**：覆盖文件默认采用 `pwrite + F_FULLFSYNC` 无零字节窗口原位写入并读回校验（保留 Inode 与属主权限），首次修改前自动通过 APFS `clonefile()` 生成 `.erosionx.bak`，随时一条 `restore` 命令无损还原；\n   - **去广告锁、目录操作与 SQLite 读写**：支持远程一键清空并施加/解除 `0555 + .erosion_adlock` 开屏广告防重建锁（`adlock lock/unlock`）、`chmod`、`mkdir`、`mv / --copy / --clone`、`rm`、零锁快照 SQLite 查询与活跃锁预检 `sql --write`、Darwin 通知及远程注销（`respring`）；\n   - **常驻防白苹果与隐私护栏**：强制保护 `com.apple.MobileGestalt.plist`（仅限专用模块安全槽位写入）、原厂安全备份双金库、容器根目录与元数据文件、活跃占用的 SQLite WAL 数据库及钥匙串/私钥文件。\n\n3. **前后快照（Before / After）Plist 逐键 Diff 与新目录抓包工作台（本机 + Mac 双端可用）**\n   - 支持一键拍摄 `Preferences`、`SpringBoard` 或任意第三方应用容器的内存基准快照 A，在拨动系统开关或触发一次开屏广告后秒级对比出新增/修改的文件目录与精确到 `.plist` 键路径的 `oldValue → newValue` 差异，大幅加速新隐藏功能与去广告规则挖掘。\n\n### 入口位置 / Entry Points\n- **主页** → **高级工具** → **Mac 联机探测与读写桥**\n- **文件** → **快捷访问** → **Mac 联机探测与读写桥**",
-      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.0/ErosionX_v1.5.0_Bilingual.ipa",
-      "size": 9449991,
+      "version": "1.5.1",
+      "buildVersion": "11",
+      "versionDate": "2026-12-25T09:11:10Z",
+      "versionDescription": "## ErosionX v1.5.1 (Build 11) — 免脚本一键复制 AI Agent 联机读写与抓包提示词\n\n### 本次升级 / What's New\n\n- **彻底告别外部脚本依赖：应用内新增「一键复制 AI 联机提示词」（含全文预览弹窗）**\n  - 通过 IPA 或软件源安装的用户无需克隆代码仓库、无需寻找任何 `.py` 脚本，也无需安装 `brew` / `iproxy` / `pymobiledevice3`；\n  - 插上数据线（或连入同一 Wi-Fi）后进入 **「Mac 联机探测与读写桥」**，直接点击 **「启动并复制 AI 联机提示词」**（或运行中点击 **「一键复制 AI 联机提示词」**），即可把包含 **当前动态 6 位 PIN、实时读写与自动 `.erosionx.bak` 备份策略、20 行 macOS 原生 `/var/run/usbmuxd` 标准库 Python 直通代码、快捷路径表达式与全套读取 / 前后快照 Diff / Plist 无损改键同步 `cfprefsd` / 去广告锁 / 回滚接口规范** 的完整提示词复制到剪贴板；\n  - 配合苹果「通用剪贴板（接力 Handoff）」，在 Mac 上的 **Antigravity / Claude Code / Cursor / Codex / Windsurf** 对话框直接 `⌘V` 粘贴并说出需求，AI 即可在 1 秒内连上真机帮你抓包挖新开关、锁开屏广告或修改容器配置；同一 Wi-Fi 下亦支持浏览器免脚本直连网页工作台。",
+      "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.1/ErosionX_v1.5.1_Bilingual.ipa",
+      "size": 9469565,
       "versions": [
+        {
+          "version": "1.5.1",
+          "buildVersion": "11",
+          "date": "2026-12-25T09:11:10Z",
+          "localizedDescription": "## ErosionX v1.5.1 (Build 11) — 免脚本一键复制 AI Agent 联机读写与抓包提示词\n\n### 本次升级 / What's New\n\n- **彻底告别外部脚本依赖：应用内新增「一键复制 AI 联机提示词」（含全文预览弹窗）**\n  - 通过 IPA 或软件源安装的用户无需克隆代码仓库、无需寻找任何 `.py` 脚本，也无需安装 `brew` / `iproxy` / `pymobiledevice3`；\n  - 插上数据线（或连入同一 Wi-Fi）后进入 **「Mac 联机探测与读写桥」**，直接点击 **「启动并复制 AI 联机提示词」**（或运行中点击 **「一键复制 AI 联机提示词」**），即可把包含 **当前动态 6 位 PIN、实时读写与自动 `.erosionx.bak` 备份策略、20 行 macOS 原生 `/var/run/usbmuxd` 标准库 Python 直通代码、快捷路径表达式与全套读取 / 前后快照 Diff / Plist 无损改键同步 `cfprefsd` / 去广告锁 / 回滚接口规范** 的完整提示词复制到剪贴板；\n  - 配合苹果「通用剪贴板（接力 Handoff）」，在 Mac 上的 **Antigravity / Claude Code / Cursor / Codex / Windsurf** 对话框直接 `⌘V` 粘贴并说出需求，AI 即可在 1 秒内连上真机帮你抓包挖新开关、锁开屏广告或修改容器配置；同一 Wi-Fi 下亦支持浏览器免脚本直连网页工作台。",
+          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.5.1/ErosionX_v1.5.1_Bilingual.ipa",
+          "size": 9469565,
+          "sha256": "ab9267d96281963425b69af3a441fb42f92ebd53975bd5e91963eaca81d511d2",
+          "minOSVersion": "26.0"
+        },
         {
           "version": "1.5.0",
           "buildVersion": "10",
@@ -101,16 +111,6 @@
           "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.1/ErosionX_v1.1.1_Bilingual.ipa",
           "size": 8731119,
           "sha256": "7ed07dcc02d9b18c44dee715eb8654ff5f2e4f34f55aeefcc255273751e416df",
-          "minOSVersion": "26.0"
-        },
-        {
-          "version": "1.1.0",
-          "buildVersion": "3",
-          "date": "2026-12-22T23:38:38Z",
-          "localizedDescription": "## ErosionX v1.1.0 (Build 3) — 四合一全量升级\n\n全量智能合入 **[huami1314 / Facet v0.2.6](https://github.com/huami1314/Facet)** 全部 12 大 `/private/var/mobile/Library` 用户态模块、统一备份中心与快捷指令动作，以及 **[jailbreakdotparty / Erosion (`53da3fd`)](https://github.com/jailbreakdotparty/Erosion)** `v1.0` 之后的最新更新（保持单一主应用 Target `com.altion.ErosionX`，零额外 Widget 扩展 Target，不额外消耗个人 Apple ID 7 天侧载 App ID 名额）。\n\n### 新增功能亮点 / Highlights\n1. **高频破限工具（免改 `MobileGestalt`）**：\n   - **隔空投送（AirDrop）永久「对所有人开放」**：写入 `com.apple.sharingd.plist` 并触发 Darwin 通知当场秒生效，免注销/免重启解除 10 分钟自动回退限制（国行与外版通用）。\n   - **通话录音提示音静音**：原地替换通话录音开始/结束披露音为静音音频，支持 `UF_IMMUTABLE` 文件锁与一键原样还原。\n   - **Apple Watch 跨版本双向配对**：修改 `NanoRegistry` 配对兼容版本上下限与停更芯片列表，支持低系统 iPhone 免升级配对高版本新表，或高系统复活停更老表。\n2. **状态栏、加强版 Liquid Glass、原生相机与 80+ 项系统隐藏开关**：\n   - **状态栏深度定制**：自动兼容 iOS 26 结构体与 iOS 27+ `StatusBarOverrides.archive`，支持自定义主/副卡运营商文字、网络标（`5G` / `5GA` / `5G+` / `LTE` / `卫星`）、信号/Wi-Fi 格数、时钟文字、电量百分比，以及隐藏 VPN、定位、方向锁定、闹钟、静音铃铛、专注、蓝牙等状态栏图标，支持预设保存与 JSON 导入导出。\n   - **Liquid Glass 精细定制**：带实时动态预览，支持去除透明玻璃黑影、Dock / 文件夹 / 小组件独立去亮边、高光与折射微调、强制老旧或禁用液态玻璃的第三方 App 开启液态玻璃。\n   - **原生相机隐藏专业开关**：开启取景框实时直方图、长焦放大画中画（Zoom PIP）、常驻快门速度 / 白平衡 / 光圈 / 对焦距离读数、前后双摄同时录像、倒计时单拍、夜间防星芒及 iOS 27 `Personal Photographer` 模式。\n   - **跨 11 域 `cfprefsd` 安全偏好引擎**：读写前后通过 `_CFPreferencesFlushCachesForIdentifier` 双向刷写 `cfprefsd` 缓存、强制 `bplist00` 二进制校验并逐键保存原始快照（还原绝不覆盖无关系统设置），同时融合原版 `Erosion` 最新全局开关（时间显示秒数 `HH:mm:ss`、操作按钮映射相机控制键、强制应用横屏、禁止自动变暗、显示隐藏系统应用、外接显示器高刷 VRR、Safari 无限标签与 iOS 27 网页自动深色、全局 Metal FPS HUD 等）。\n3. **钱包卡包、真锁屏密码按键主题、CarPlay 壁纸与桌面图标/角标套件**：\n   - **Apple 钱包（Wallet）卡面美化**：扫描卡片、交互式拖动缩放裁剪（`1536×969`）、50+ 内置卡面画廊、文字叠加与批量换卡面。\n   - **真锁屏密码按键主题**：支持导入 `.passthm` / `.zip` 锁屏 0–9 密码圆键主题包，事务级缓存写入读回与一键还原。\n   - **CarPlay 车载壁纸替换**：预览并原地替换车载深浅色 `.cpbitmap` 壁纸。\n   - **自定义桌面图标、AI 桌面图标整理与应用红点角标**：支持免跳横幅替换桌面图标并隐藏原应用、桌面布局快照与 AI 智能分类整理、自定义红点文字/数字或通过系统「快捷指令」一键清空全机红点角标。\n   - **统一备份还原中心**：集中管理并一键恢复上述所有 `/var/mobile/Library` 原地备份。\n4. **原版 `Erosion` 最新更新同步**：\n   - 文件浏览器首页新增 `/var/mobile/Library`、`/var/mobile/Media` 与 `/var/mobile/Containers` 一键直达入口；\n   - 补齐 `iOS 27.2+` `com.apple.containermanager.identity` 容器扩展属性解析；\n   - `Facet` 底层自动继承 `ErosionX` 已导入的 `blobswap` 沙盒令牌并在容器路径自动回退 `worse_query`。",
-          "downloadURL": "https://github.com/Su-cyber-art/ErosionX/releases/download/v1.1.0/ErosionX_v1.1.0_Bilingual.ipa",
-          "size": 8689797,
-          "sha256": "15fd8d56ec6572d97ea9c56025117d9c5d15a66ad3e371f715455b2d8b9ab537",
           "minOSVersion": "26.0"
         }
       ]
