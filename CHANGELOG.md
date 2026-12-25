@@ -3,6 +3,15 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.5.2 (Build 12) — 2026-12-25
+
+精简端侧「联机数据桥 (`AgentBridgeView` / `AgentBridgeServer`)」为纯粹、无冗余业务预设的跨容器数据通路，并将完整操作规范收敛至仓库根目录 **[`AGENT.md`](./AGENT.md)**（及 [`AGENTS.md`](./AGENTS.md)）：
+
+1. **端侧界面极简纯粹化**：移除页面内的 AI 提示词生成/预览、本机快照抓包对比面板及所有预设业务文案，仅保留干净的原生 **「数据通路开关 + USB 端口 (`18088`) / 局域网地址 + 动态 6 位 PIN + 读写/备份/后台保活开关 + 请求记录」**；
+2. **仓库级智能体规范 ([`AGENT.md`](./AGENT.md) / [`AGENTS.md`](./AGENTS.md))**：将 `usbmuxd` 零依赖直连工具 [`scripts/erosionx-bridge.py`](./scripts/erosionx-bridge.py) 与底层 `:18088` HTTP/JSON 文件读写协议完整写入仓库 `AGENT.md`，智能体在仓库内工作时可自动读取规范并按用户指令自由使用数据通路。
+
+---
+
 ## ErosionX v1.5.1 (Build 11) — 2026-12-25
 
 升级「Mac 联机探测与读写桥 (`AgentBridgeView` / `AgentBridgeServer`)」为 **100% 免外部脚本的「一键复制 AI Agent 联机提示词」交互体验**：

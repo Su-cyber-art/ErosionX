@@ -191,9 +191,9 @@ struct FMRootView: View {
                 section: .quickAccess,
                 symbol: "cable.connector.horizontal",
                 tint: Color.accentColor,
-                title: Bi("Mac 联机探测与读写桥", "Mac USB & LAN Agent Bridge"),
-                subtitle: Bi("USB / 局域网动态 PIN 联机读写容器、Plist 无损改键与前后快照抓包", "USB/LAN PIN-guarded container R/W, Plist patching & A/B snapshot diff"),
-                keywords: "mac usb bridge usbmuxd diff plist write 联机 读写 抓包 快照",
+                title: Bi("联机数据桥", "USB & LAN Data Bridge"),
+                subtitle: Bi("通过 USB 端口或局域网提供带动态 PIN 验证的跨容器文件读写通路", "PIN-authenticated USB & LAN cross-container file access channel"),
+                keywords: "usb lan bridge usbmuxd http 联机 数据桥 端口 读写",
                 destination: .agentBridge
             ),
             FMRootEntry(

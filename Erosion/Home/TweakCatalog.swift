@@ -37,7 +37,7 @@ nonisolated enum TweakCategoryID: String, CaseIterable, Identifiable, Hashable {
         case .apps: Bi("钱包、车载、角标与通知铃声", "Wallet, CarPlay, badges and sounds")
         case .backupsAndClean: Bi("备份还原、应用存档与缓存清理", "Restore backups, manage saves and clear caches")
         case .diagnostics: Bi("电池、温控、崩溃日志与 AI 体检", "Battery, thermals, crash logs and AI checks")
-        case .advanced: Bi("Mac 联机读写桥、MobileGestalt、配置与文件操作", "Mac Agent Bridge, MobileGestalt, profiles and file operations")
+        case .advanced: Bi("联机数据桥、MobileGestalt、配置与文件操作", "Data Bridge, MobileGestalt, profiles and file operations")
         }
     }
 
@@ -395,10 +395,10 @@ struct TweakCatalog {
                 category: .advanced,
                 symbol: "cable.connector.horizontal",
                 tint: .accentColor,
-                title: Bi("Mac 联机探测与读写桥", "Mac USB & LAN Agent Bridge"),
-                shortTitle: Bi("Mac 联机桥", "Mac Bridge"),
-                subtitle: Bi("USB / 局域网动态 PIN 读写全机容器、Plist 改键刷缓存、锁广告与前后快照抓包", "USB/LAN PIN-guarded container R/W, Plist patching + cfprefsd sync, ad-lock & A/B snapshot diff"),
-                keywords: "mac usb bridge usbmuxd diff plist sqlite write 联机 读写 探测 抓包 快照 对比 改键"
+                title: Bi("联机数据桥", "USB & LAN Data Bridge"),
+                shortTitle: Bi("联机数据桥", "Data Bridge"),
+                subtitle: Bi("通过 USB 端口或局域网提供带动态 PIN 验证的跨容器文件读写通路", "PIN-authenticated USB & LAN cross-container file access channel"),
+                keywords: "usb lan bridge usbmuxd http 联机 数据桥 端口 读写"
             ),
             TweakItemSpec(
                 id: .mobileGestalt,
