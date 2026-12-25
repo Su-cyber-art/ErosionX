@@ -9,11 +9,40 @@
 /* Begin PBXBuildFile section */
 		1541E9D33036B49300C8AF93 /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = 1541E9D23036B49300C8AF93 /* ZIPFoundation */; };
 		1541E9D63036B56800C8AF93 /* MobileCoreServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1541E9D53036B56800C8AF93 /* MobileCoreServices.framework */; };
+		15DB00033040000100C8AF93 /* DataBridgeSharedActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DB00023040000100C8AF93 /* DataBridgeSharedActivity.swift */; };
+		15DB00043040000100C8AF93 /* DataBridgeSharedActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DB00023040000100C8AF93 /* DataBridgeSharedActivity.swift */; };
+		15DB00063040000100C8AF93 /* ErosionBridgeWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 15DB00053040000100C8AF93 /* ErosionBridgeWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		15DB000D3040000100C8AF93 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 151457F7302FE21A00DDFE07 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 15DB000C3040000100C8AF93;
+			remoteInfo = ErosionBridgeWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		15DB000F3040000100C8AF93 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				15DB00063040000100C8AF93 /* ErosionBridgeWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		151457FF302FE21A00DDFE07 /* Erosion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Erosion.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1541E9D53036B56800C8AF93 /* MobileCoreServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = MobileCoreServices.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.0.sdk/System/Library/Frameworks/MobileCoreServices.framework; sourceTree = DEVELOPER_DIR; };
+		15DB00023040000100C8AF93 /* DataBridgeSharedActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataBridgeSharedActivity.swift; sourceTree = "<group>"; };
+		15DB00053040000100C8AF93 /* ErosionBridgeWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ErosionBridgeWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -24,6 +53,14 @@
 			);
 			target = 151457FE302FE21A00DDFE07 /* Erosion */;
 		};
+		15DB00083040000100C8AF93 /* Exceptions for "ErosionBridgeWidget" folder in "ErosionBridgeWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ErosionBridgeWidget.entitlements,
+				Info.plist,
+			);
+			target = 15DB000C3040000100C8AF93 /* ErosionBridgeWidget */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -33,6 +70,14 @@
 				15556FFF303C04DB006C2969 /* Exceptions for "Erosion" folder in "Erosion" target */,
 			);
 			path = Erosion;
+			sourceTree = "<group>";
+		};
+		15DB00073040000100C8AF93 /* ErosionBridgeWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				15DB00083040000100C8AF93 /* Exceptions for "ErosionBridgeWidget" folder in "ErosionBridgeWidget" target */,
+			);
+			path = ErosionBridgeWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -47,22 +92,40 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		15DB000A3040000100C8AF93 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		151457F6302FE21A00DDFE07 = {
 			isa = PBXGroup;
 			children = (
+				15DB00013040000100C8AF93 /* Shared */,
 				15145801302FE21A00DDFE07 /* Erosion */,
+				15DB00073040000100C8AF93 /* ErosionBridgeWidget */,
 				1541E9D43036B56800C8AF93 /* Frameworks */,
 				15145800302FE21A00DDFE07 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		15DB00013040000100C8AF93 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				15DB00023040000100C8AF93 /* DataBridgeSharedActivity.swift */,
+			);
+			path = Shared;
 			sourceTree = "<group>";
 		};
 		15145800302FE21A00DDFE07 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				151457FF302FE21A00DDFE07 /* Erosion.app */,
+				15DB00053040000100C8AF93 /* ErosionBridgeWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -85,10 +148,12 @@
 				151457FB302FE21A00DDFE07 /* Sources */,
 				151457FC302FE21A00DDFE07 /* Frameworks */,
 				151457FD302FE21A00DDFE07 /* Resources */,
+				15DB000F3040000100C8AF93 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				15DB000E3040000100C8AF93 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				15145801302FE21A00DDFE07 /* Erosion */,
@@ -101,6 +166,28 @@
 			productReference = 151457FF302FE21A00DDFE07 /* Erosion.app */;
 			productType = "com.apple.product-type.application";
 		};
+		15DB000C3040000100C8AF93 /* ErosionBridgeWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 15DB00103040000100C8AF93 /* Build configuration list for PBXNativeTarget "ErosionBridgeWidget" */;
+			buildPhases = (
+				15DB00093040000100C8AF93 /* Sources */,
+				15DB000A3040000100C8AF93 /* Frameworks */,
+				15DB000B3040000100C8AF93 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				15DB00073040000100C8AF93 /* ErosionBridgeWidget */,
+			);
+			name = ErosionBridgeWidget;
+			packageProductDependencies = (
+			);
+			productName = ErosionBridgeWidget;
+			productReference = 15DB00053040000100C8AF93 /* ErosionBridgeWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -112,6 +199,10 @@
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
 					151457FE302FE21A00DDFE07 = {
+						CreatedOnToolsVersion = 26.2;
+						LastSwiftMigration = 2700;
+					};
+					15DB000C3040000100C8AF93 = {
 						CreatedOnToolsVersion = 26.2;
 						LastSwiftMigration = 2700;
 					};
@@ -136,12 +227,20 @@
 			projectRoot = "";
 			targets = (
 				151457FE302FE21A00DDFE07 /* Erosion */,
+				15DB000C3040000100C8AF93 /* ErosionBridgeWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		151457FD302FE21A00DDFE07 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15DB000B3040000100C8AF93 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -155,10 +254,27 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				15DB00033040000100C8AF93 /* DataBridgeSharedActivity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		15DB00093040000100C8AF93 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				15DB00043040000100C8AF93 /* DataBridgeSharedActivity.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		15DB000E3040000100C8AF93 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 15DB000C3040000100C8AF93 /* ErosionBridgeWidget */;
+			targetProxy = 15DB000D3040000100C8AF93 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		15145808302FE21C00DDFE07 /* Debug */ = {
@@ -291,7 +407,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Erosion/Erosion.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -316,7 +432,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.5.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.altion.ErosionX;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -344,7 +460,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Erosion/Erosion.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = YES;
@@ -369,7 +485,7 @@
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 26.2;
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.5.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.altion.ErosionX;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
@@ -385,6 +501,75 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				XROS_DEPLOYMENT_TARGET = 26.2;
+			};
+			name = Release;
+		};
+		15DB00113040000100C8AF93 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = ErosionBridgeWidget/ErosionBridgeWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ErosionBridgeWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ErosionX Bridge";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.5.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.altion.ErosionX.BridgeWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		15DB00123040000100C8AF93 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_ENTITLEMENTS = ErosionBridgeWidget/ErosionBridgeWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEAD_CODE_STRIPPING = YES;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ErosionBridgeWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "ErosionX Bridge";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.5.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.altion.ErosionX.BridgeWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -405,6 +590,15 @@
 			buildConfigurations = (
 				1514580B302FE21C00DDFE07 /* Debug */,
 				1514580C302FE21C00DDFE07 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		15DB00103040000100C8AF93 /* Build configuration list for PBXNativeTarget "ErosionBridgeWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				15DB00113040000100C8AF93 /* Debug */,
+				15DB00123040000100C8AF93 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -3,6 +3,19 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.5.3 (Build 13) — 2026-12-26
+
+为「联机数据桥 (`AgentBridgeServer` / `AgentBridgeKeepAliveManager` / `ErosionBridgeWidget`)」新增 **后台永久常驻保活** 与 **灵动岛（Dynamic Island）动态 6 位 PIN 实时悬浮展示**：
+
+1. **灵动岛与锁屏实时活动动态 PIN 展示 (`ErosionBridgeWidget` · `ActivityKit` + `LiveActivityIntent`)**：
+   - 当「联机数据桥」处于运行状态并切至后台或桌面时，自动将当前 **6 位动态 PIN** 悬浮固定在灵动岛右侧（左侧显示在线绿点与铜橙数据桥图标，前台浏览本应用时系统自动收起不遮挡界面）；
+   - 长按展开灵动岛（或锁屏实时活动卡片）可查看完整 6 位 PIN、当前「读写 / 只读」模式与 USB / 局域网端口地址，并内置免打开主应用的 **「换码 (PIN)」** 与 **「停止 (Stop)」** 实时按钮（通过 `CFNotificationCenterGetDarwinNotifyCenter` 秒级联动主进程轮换 PIN 并刷新灵动岛，或一键关闭数据桥立即收起灵动岛）；点击灵动岛可直接通过 `erosionx://databridge` 深链跳回「联机数据桥」面板；
+2. **零打扰静音音频后台永久常驻保活 (`AgentBridgeKeepAliveManager`)**：
+   - 移除旧版 `beginBackgroundTask` 约 3 分钟到期自动断开的限制，改用内存合成 1 秒 `8kHz` 单声道静音 PCM WAV 配合 `AVAudioSession` `.playback` + `[.mixWithOthers]` 零音量循环保活（**不打断、不压低任何音乐/视频/通话音量，也不占用控制中心与锁屏媒体播放卡片**），同时自动监听来电/语音中断结束与媒体服务重置并无缝续播；
+   - 只要数据桥保持开启，切入后台或锁屏后 **TCP `:18088` 连接与当前 PIN 永久保持在线**，直至用户在应用内/灵动岛手动点击「停止」或上划杀死 App（`willTerminate` 与下次冷启动自动清理残留灵动岛活动）；修复端口号本地化千分位逗号显示问题（`18,088` → `18088`）。
+
+---
+
 ## ErosionX v1.5.2 (Build 12) — 2026-12-25
 
 精简端侧「联机数据桥 (`AgentBridgeView` / `AgentBridgeServer`)」为纯粹、无冗余业务预设的跨容器数据通路，并将完整操作规范收敛至仓库根目录 **[`AGENT.md`](./AGENT.md)**（及 [`AGENTS.md`](./AGENTS.md)）：

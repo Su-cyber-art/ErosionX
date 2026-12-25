@@ -4,8 +4,8 @@
 //  ErosionX
 //
 //  Full Read-Write USB (usbmuxd :18088) & LAN HTTP/JSON Agent Bridge with dynamic 6-digit PIN,
-//  constant-time auth + brute-force lockout, ~3-minute background keep-alive for cross-app
-//  snapshot diffing, on-demand R/O & R/W sandbox grants, anti-brick guardrails, and audit log.
+//  Dynamic Island Live Activity display, permanent silent-audio background keep-alive,
+//  constant-time auth + brute-force lockout, on-demand R/O & R/W sandbox grants, and audit log.
 //
 
 import Foundation
@@ -42,9 +42,13 @@ final class AgentBridgeServer: ObservableObject {
     @Published private(set) var totalRequestsServed: Int = 0
     @Published private(set) var events: [AgentBridgeEvent] = []
 
+    private static let keepAliveDefaultsKey = "ErosionX.bridge.keepAlivePermanent.v1"
+    private static let showIslandDefaultsKey = "ErosionX.bridge.showIslandPIN.v1"
+
     @Published var allowWriteAccess: Bool = true {
         didSet {
             engine?.setWritePolicy(allowWrite: allowWriteAccess, autoBackup: autoBackupOnWrite)
+            syncLiveActivityState()
         }
     }
 
@@ -54,15 +58,37 @@ final class AgentBridgeServer: ObservableObject {
         }
     }
 
-    @Published var keepAliveInBackground: Bool = true
+    @Published var keepAliveInBackground: Bool = (UserDefaults.standard.object(forKey: "ErosionX.bridge.keepAlivePermanent.v1") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(keepAliveInBackground, forKey: Self.keepAliveDefaultsKey)
+            if isRunning {
+                AgentBridgeKeepAliveManager.shared.setPermanentKeepAlive(enabled: keepAliveInBackground)
+            }
+        }
+    }
+
+    @Published var showPINOnDynamicIsland: Bool = (UserDefaults.standard.object(forKey: "ErosionX.bridge.showIslandPIN.v1") as? Bool) ?? true {
+        didSet {
+            UserDefaults.standard.set(showPINOnDynamicIsland, forKey: Self.showIslandDefaultsKey)
+            syncLiveActivityState()
+        }
+    }
 
     private var engine: AgentBridgeHTTPEngine?
+    private var willResignObserver: NSObjectProtocol?
     private var bgEnterObserver: NSObjectProtocol?
     private var fgEnterObserver: NSObjectProtocol?
     private var bgTaskID: UIBackgroundTaskIdentifier = .invalid
     private var grantedPaths: Set<String> = []
 
-    private init() {}
+    private init() {
+        _ = AgentBridgeKeepAliveManager.shared
+    }
+
+    var isRunning: Bool {
+        if case .running = state { return true }
+        return false
+    }
 
     var lanURLString: String? {
         guard case .running(let port) = state, let wifiIP, !wifiIP.isEmpty else {
@@ -91,6 +117,9 @@ final class AgentBridgeServer: ObservableObject {
 
         UIApplication.shared.isIdleTimerDisabled = true
         installLifecycleObservers()
+        if keepAliveInBackground {
+            AgentBridgeKeepAliveManager.shared.setPermanentKeepAlive(enabled: true)
+        }
 
         let isEn = LocalizationManager.isEnglish
 
@@ -142,9 +171,12 @@ final class AgentBridgeServer: ObservableObject {
                             ),
                             isError: false
                         )
+                        self.syncLiveActivityState()
                     case .failed(let err):
                         self.recordEvent(method: "ERR", message: err, isError: true)
                         UIApplication.shared.isIdleTimerDisabled = false
+                        AgentBridgeKeepAliveManager.shared.setPermanentKeepAlive(enabled: false)
+                        AgentBridgeKeepAliveManager.shared.endAllLiveActivitiesImmediately()
                     default:
                         break
                     }
@@ -173,6 +205,7 @@ final class AgentBridgeServer: ObservableObject {
         let next = Self.generatePIN()
         self.pin = next
         engine?.updatePIN(next)
+        syncLiveActivityState()
         recordEvent(
             method: "PIN",
             message: Bi("已轮换新 6 位动态 PIN 码", "Rotated 6-digit dynamic PIN"),
@@ -184,6 +217,8 @@ final class AgentBridgeServer: ObservableObject {
         endBackgroundKeepAliveTask()
         removeLifecycleObservers()
         UIApplication.shared.isIdleTimerDisabled = false
+        AgentBridgeKeepAliveManager.shared.setPermanentKeepAlive(enabled: false)
+        AgentBridgeKeepAliveManager.shared.endAllLiveActivitiesImmediately()
 
         if let active = engine {
             engine = nil
@@ -207,13 +242,45 @@ final class AgentBridgeServer: ObservableObject {
     }
 
     func refreshNetworkAddress() {
-        wifiIP = Self.currentWiFiIPv4()
+        let next = Self.currentWiFiIPv4()
+        if wifiIP != next {
+            wifiIP = next
+            syncLiveActivityState()
+        }
     }
 
-    // MARK: - Lifecycle & ~3-Minute Background Keep-Alive (for A/B Diff across iOS Settings / Apps)
+    func cleanupOrphanedLiveActivitiesIfStopped() {
+        AgentBridgeKeepAliveManager.shared.cleanupOrphanedActivitiesOnLaunch(isServerRunning: isRunning)
+    }
+
+    private func syncLiveActivityState() {
+        AgentBridgeKeepAliveManager.shared.syncLiveActivity(
+            isRunning: isRunning,
+            pin: pin,
+            port: boundPort,
+            lanIP: wifiIP,
+            allowWrite: allowWriteAccess,
+            showOnIsland: showPINOnDynamicIsland
+        )
+    }
+
+    // MARK: - Lifecycle & Permanent Background Keep-Alive + Dynamic Island Handoff
 
     private func installLifecycleObservers() {
         removeLifecycleObservers()
+        willResignObserver = NotificationCenter.default.addObserver(
+            forName: UIApplication.willResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.engine != nil else { return }
+                if self.keepAliveInBackground {
+                    AgentBridgeKeepAliveManager.shared.ensurePlayingIfActive()
+                }
+                self.syncLiveActivityState()
+            }
+        }
         bgEnterObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil,
@@ -222,7 +289,8 @@ final class AgentBridgeServer: ObservableObject {
             Task { @MainActor in
                 guard let self, self.engine != nil else { return }
                 if self.keepAliveInBackground {
-                    self.beginBackgroundKeepAliveTask()
+                    AgentBridgeKeepAliveManager.shared.setPermanentKeepAlive(enabled: true)
+                    self.beginBackgroundTransitionTask()
                 } else {
                     self.stop()
                 }
@@ -234,13 +302,22 @@ final class AgentBridgeServer: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.endBackgroundKeepAliveTask()
-                self?.refreshNetworkAddress()
+                guard let self else { return }
+                self.endBackgroundKeepAliveTask()
+                self.refreshNetworkAddress()
+                if self.isRunning && self.keepAliveInBackground {
+                    AgentBridgeKeepAliveManager.shared.ensurePlayingIfActive()
+                }
+                self.syncLiveActivityState()
             }
         }
     }
 
     private func removeLifecycleObservers() {
+        if let obs = willResignObserver {
+            NotificationCenter.default.removeObserver(obs)
+            willResignObserver = nil
+        }
         if let obs = bgEnterObserver {
             NotificationCenter.default.removeObserver(obs)
             bgEnterObserver = nil
@@ -251,21 +328,24 @@ final class AgentBridgeServer: ObservableObject {
         }
     }
 
-    private func beginBackgroundKeepAliveTask() {
+    private func beginBackgroundTransitionTask() {
         endBackgroundKeepAliveTask()
-        bgTaskID = UIApplication.shared.beginBackgroundTask(withName: "ErosionX.AgentBridgeKeepAlive") { [weak self] in
+        // Supplementary RunningBoard handoff assertion; NEVER stops the server on expiration
+        // because silent AVAudioSession (.mixWithOthers) holds the permanent background assertion.
+        bgTaskID = UIApplication.shared.beginBackgroundTask(withName: "ErosionX.DataBridgeHandoff") { [weak self] in
             Task { @MainActor in
-                self?.recordEvent(
-                    method: "BG",
-                    message: Bi("后台保活时间到期，已自动关闭联机桥", "Background keep-alive expired; bridge stopped"),
-                    isError: false
-                )
-                self?.stop()
+                self?.endBackgroundKeepAliveTask()
+                if self?.isRunning == true && self?.keepAliveInBackground == true {
+                    AgentBridgeKeepAliveManager.shared.ensurePlayingIfActive()
+                }
             }
         }
         recordEvent(
             method: "BG",
-            message: Bi("已进入后台抓包保活模式（可切去系统设置或其他 App 触发操作对比）", "Background keep-alive active for cross-app snapshot diffing"),
+            message: Bi(
+                "已切入后台常驻保活（灵动岛显示 PIN，连接持续保持直至手动停止）",
+                "Running permanently in background (PIN on Dynamic Island until manually stopped)"
+            ),
             isError: false
         )
     }

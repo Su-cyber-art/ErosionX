@@ -16,8 +16,8 @@
 ---
 
 > [!TIP]
-> **ErosionX v1.5.2 五合一全量升级 + 极简 USB/局域网联机数据桥 / 原生铃声 / 深水区瘦身 / 开屏嗅探（2026-12-25）**：
-> - **极简「联机数据桥」跨容器文件读写通路 (`v1.5.0 – v1.5.2` · 详见 [`AGENT.md`](./AGENT.md))**：通过 USB 数据线（`usbmuxd :18088`）或局域网提供带动态 6 位 PIN 验证的跨容器文件与偏好读写数据通路（支持读写开关、自动 `.erosionx.bak` 零空间备份与 3 分钟后台保活，配套协议与智能体调用规范见仓库 [`AGENT.md`](./AGENT.md)）；
+> **ErosionX v1.5.3 五合一全量升级 + 灵动岛动态 PIN 常驻联机数据桥 / 原生铃声 / 深水区瘦身 / 开屏嗅探（2026-12-26）**：
+> - **灵动岛动态 PIN 悬浮 + 后台永久常驻「联机数据桥」(`v1.5.0 – v1.5.3` · 详见 [`AGENT.md`](./AGENT.md))**：通过 USB 数据线（`usbmuxd :18088`）或局域网提供带动态 6 位 PIN 验证的跨容器文件与偏好读写数据通路；切至后台时自动将 **动态 6 位 PIN 悬浮显示在灵动岛上**（展开灵动岛支持一键「换码」或「停止」），并通过零音量 `.mixWithOthers` 静音通道**后台永久保持连接不断开**（直至手动停止或杀死应用，配套协议与智能体调用规范见仓库 [`AGENT.md`](./AGENT.md)）；
 > - **同步合入 [Kianuni / Erosion-CN v1.0.19](https://github.com/Kianuni/Erosion-CN) 全部新特性与底层加固 (`v1.4.0`)**：**免电脑原生来电铃声制作与直写**（音视频裁剪转码 `.m4r` 直写 `Ringtones.plist`）、**Apple 智能准入网关 `gspe1-ssl` 国家码与 5 路分流实测 + 离线 AI 报告解读器**、**未知开屏广告 SDK 魔数嗅探器**（支持预览样本图一键锁死与跨机 JSON 规则共享）、**微信 / Telegram / 短视频深水区专项瘦身**（硬编码跳过聊天数据库与草稿）、**文件管理器同名文件夹「合并导入」+ 页内查找 + 动图/无后缀缓存图查看器**，以及 **`iOS 27.3` `CSStore2` 六组新布局 + 本地载体 `Library` 授权 + `VoiceShortcuts 4097` 秒级熔断排障**；
 > - **全应用 Apple 原生设计语言与铜橙品牌色 (`#CF7D46`) 统一 (`v1.3.0 – v1.3.1`)**：全新模块化「主页」工作台（设备状态卡 + 四列可拖拽常用功能 + 六大原生分区共 33 项工具）、支持路径直达搜索与横向目录面包屑的「文件」页、`MobileGestalt` 清爽分层二级子页面、单句柄零重复消费的高性能全站统一备份恢复中心；
 > - **双引擎「电池实验室与温控」+ 防改区四层物理真值容量校准 (`v1.2.0` · 合入 [BattLab v0.1.2](https://github.com/huami1314/BattLab))**：只读解析 45 天 `Analytics-*.ips` 历史衰减曲线、每日充放电区间、15 档 `Ra` 电芯内阻与四项原装换芯验机审计，穿透国行改美版 `LL/A` 精准识别有卡槽版与纯 eSIM 版物理电池设计容量；
@@ -25,7 +25,7 @@
 >   - **高频破限**：**隔空投送（AirDrop）「对所有人开放」永久生效**（免注销当场秒生效，国行/外版通用）、**通话录音提示音静音**（含文件锁与原样还原）、**Apple Watch 跨版本双向配对解锁**（低系统配新表 / 高系统复活老表）；
 >   - **状态栏、液态玻璃、原生相机与 80+ 项系统隐藏开关**：**状态栏深度定制**（主/副卡运营商文字、`5G / 5GA / 5G+ / LTE / 卫星` 标、信号/电量/时钟文字、**隐藏 VPN / 定位 / 闹钟 / 静音铃铛等状态栏图标**，自动兼容 iOS 26 与 iOS 27+ `StatusBarOverrides.archive`）；**Liquid Glass 精细定制**（实时动态预览、去透明玻璃黑影、Dock/文件夹/小组件独立去亮边、强制老 App 开启液态玻璃）；**原生相机隐藏专业开关**（实时直方图、长焦画中画 Zoom PIP、快门速度/白平衡/光圈常驻、前后双摄同时录像、iOS 27 `Personal Photographer` 等）；以及基于 `_CFPreferencesFlushCachesForIdentifier` **双向刷写 `cfprefsd` + 逐键快照还原**的 80+ 项跨 11 域系统隐藏偏好；
 >   - **桌面、卡包、锁屏密码与车载美化**：**Apple 钱包（Wallet）卡面美化**（50+ 内置画廊、双指缩放裁剪、批量换卡面）、**真锁屏密码按键主题**（支持 `.passthm` / `.zip` 导入预览）、**CarPlay 车载深浅色壁纸替换**、**自定义桌面应用图标**、**AI 桌面图标整理与布局快照**、**应用红点角标自定义与一键清空**（支持系统「快捷指令」动作联动）；
-> - **保留全部 [GestaltX v1.2.4](https://github.com/huami1314/GestaltX) + [Erosion-CN](https://github.com/Kianuni/Erosion-CN) + [Erosion](https://github.com/jailbreakdotparty/Erosion) 核心能力**：`splork` (`iOS 26.0 – 27.4 Beta`) + `LiveContainer` 宿主证书保护 + `blobswap` 沙盒令牌、免改机型 `SiriMode=2` 与仅恢复硬件身份（修复 Face ID）、视频转 30fps 动态锁屏壁纸 (`VideoCAML`)、应用启动图定制、应用通知铃声替换，以及单主包 `com.altion.ErosionX`（**零额外 Widget 扩展 Target，不额外消耗个人 Apple ID 7 天侧载 App ID 名额**）。
+> - **保留全部 [GestaltX v1.2.4](https://github.com/huami1314/GestaltX) + [Erosion-CN](https://github.com/Kianuni/Erosion-CN) + [Erosion](https://github.com/jailbreakdotparty/Erosion) 核心能力**：`splork` (`iOS 26.0 – 27.4 Beta`) + `LiveContainer` 宿主证书保护 + `blobswap` 沙盒令牌、免改机型 `SiriMode=2` 与仅恢复硬件身份（修复 Face ID）、视频转 30fps 动态锁屏壁纸 (`VideoCAML`)、应用启动图定制、应用通知铃声替换，以及主包 `com.altion.ErosionX` + 灵动岛实时活动扩展 `com.altion.ErosionX.BridgeWidget`（若侧载工具勾选移除扩展或运行于 `LiveContainer` 内亦自动优雅降级不影响任何主功能）。
 
 ## 项目简介
 
@@ -88,7 +88,7 @@ https://raw.githubusercontent.com/Su-cyber-art/ErosionX/main/apps.json
 
 ### 方式二：手动下载 IPA 签名安装
 
-1. 前往 [Releases 页面](https://github.com/Su-cyber-art/ErosionX/releases/latest) 下载最新的 `ErosionX_v1.5.2_Bilingual.ipa`。
+1. 前往 [Releases 页面](https://github.com/Su-cyber-art/ErosionX/releases/latest) 下载最新的 `ErosionX_v1.5.3_Bilingual.ipa`。
 2. 使用上述签名工具安装至设备；首次运行可在「主页」日志确认已成功识别 `App Group`。
 3. 详细使用说明与原厂状态恢复教程请查阅：
    - 📘 [USAGE_GUIDE.md（安装与使用指南）](./USAGE_GUIDE.md)

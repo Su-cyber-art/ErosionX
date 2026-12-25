@@ -73,8 +73,8 @@ struct AgentBridgeView: View {
                             .foregroundStyle(server.allowWriteAccess ? Color.accentColor : .green)
                     }
                     Text(Bi(
-                        "USB 端口 \(server.boundPort) · 局域网 \(server.wifiIP ?? "未连接 Wi-Fi")",
-                        "USB port \(server.boundPort) · LAN \(server.wifiIP ?? "Offline")"
+                        "USB 端口 \(String(server.boundPort)) · 局域网 \(server.wifiIP ?? "未连接 Wi-Fi")",
+                        "USB port \(String(server.boundPort)) · LAN \(server.wifiIP ?? "Offline")"
                     ))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -120,7 +120,7 @@ struct AgentBridgeView: View {
                 .padding(.vertical, 4)
 
                 LabeledContent(Bi("USB 端口 (usbmuxd)", "USB Port (usbmuxd)")) {
-                    Text("\(server.boundPort)")
+                    Text(String(server.boundPort))
                         .font(.system(.subheadline, design: .monospaced))
                         .foregroundStyle(.secondary)
                 }
@@ -183,7 +183,9 @@ struct AgentBridgeView: View {
                 Toggle(Bi("覆盖前自动创建 .erosionx.bak 备份", "Auto-Backup (.erosionx.bak) Before Write"), isOn: $server.autoBackupOnWrite)
             }
 
-            Toggle(Bi("切至后台保持连接（约 3 分钟）", "Keep Alive in Background (~3 min)"), isOn: $server.keepAliveInBackground)
+            Toggle(Bi("后台常驻保持连接（直至手动停止）", "Stay Connected Permanently in Background"), isOn: $server.keepAliveInBackground)
+
+            Toggle(Bi("切至后台时灵动岛显示动态 PIN", "Show Dynamic PIN on Dynamic Island"), isOn: $server.showPINOnDynamicIsland)
         } header: {
             Text(Bi("通路选项", "Options"))
         }
@@ -234,7 +236,7 @@ struct AgentBridgeView: View {
         case .starting:
             return Bi("正在启动…", "Starting...")
         case .running(let port):
-            return Bi("运行中 · :\(port)（连接 \(server.activeConnectionsCount)）", "Running · :\(port) (\(server.activeConnectionsCount) active)")
+            return Bi("运行中 · :\(String(port))（连接 \(server.activeConnectionsCount)）", "Running · :\(String(port)) (\(server.activeConnectionsCount) active)")
         case .failed(let msg):
             return Bi("启动失败：\(msg)", "Failed: \(msg)")
         }

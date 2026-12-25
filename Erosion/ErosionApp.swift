@@ -88,7 +88,16 @@ struct ErosionApp: App {
                 _ = RespringBridge.consumePending()
                 mgr.shouldRespring = true
             }
+            .onOpenURL { url in
+                if url.scheme == "erosionx" && url.host == "databridge" {
+                    currentTab = 0
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        NotificationCenter.default.post(name: .openDataBridgeFromIsland, object: nil)
+                    }
+                }
+            }
             .onAppear {
+                AgentBridgeServer.shared.cleanupOrphanedLiveActivitiesIfStopped()
                 if RespringBridge.consumePending() {
                     mgr.shouldRespring = true
                 }

@@ -77,6 +77,11 @@ struct HomeView: View {
             .navigationDestination(for: TweakItemID.self) { id in
                 TweakDestinationView(itemID: id)
             }
+            .onReceive(NotificationCenter.default.publisher(for: .openDataBridgeFromIsland)) { _ in
+                var next = NavigationPath()
+                next.append(TweakItemID.agentBridge)
+                path = next
+            }
         }
     }
 

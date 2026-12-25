@@ -34,7 +34,8 @@ python3 scripts/erosionx-bridge.py --pin <PIN> find "app:<BundleID>" -q splash
 python3 scripts/erosionx-bridge.py --pin <PIN> find prefs -w 30
 
 # 5. Before / After Snapshot Diff (discovering mutated Plist keys or newly created cache folders)
-#    Bridge stays alive in background (~3 min) while the user switches to iOS Settings or target apps.
+#    Bridge stays alive permanently in background (with live 6-digit PIN shown on Dynamic Island)
+#    until manually stopped or the app is force-killed.
 python3 scripts/erosionx-bridge.py --pin <PIN> snap prefs -l A
 python3 scripts/erosionx-bridge.py --pin <PIN> diff -b A
 
@@ -109,8 +110,8 @@ If you need custom scripting beyond `scripts/erosionx-bridge.py`, connect via `/
 
 ## 3. Repository Build & Coding Conventions
 
-- **Bundle ID & Entitlements**: Single app target `com.altion.ErosionX` (`group.com.altion.ErosionX`), zero widget extension targets (preserves free Apple ID 7-day sideload App ID quota).
-- **File Synchronization**: `Erosion.xcodeproj` uses `PBXFileSystemSynchronizedRootGroup` on `Erosion/` — new `.swift` / `.m` / `.c` files under `Erosion/` compile automatically without editing `project.pbxproj`.
+- **Bundle IDs & Entitlements**: Main app `com.altion.ErosionX` + Dynamic Island Live Activity extension `com.altion.ErosionX.BridgeWidget` (`ErosionBridgeWidget/`), sharing App Group `group.com.altion.ErosionX` and `Shared/DataBridgeSharedActivity.swift`.
+- **File Synchronization**: `Erosion.xcodeproj` uses `PBXFileSystemSynchronizedRootGroup` on `Erosion/` and `ErosionBridgeWidget/` — new `.swift` / `.m` / `.c` files under either directory compile automatically without editing `project.pbxproj`.
 - **Swift Concurrency**: `SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor` and `SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES` are enabled. Mark background models/helpers `nonisolated`, and import `Combine` explicitly in files declaring `ObservableObject` / `@Published`.
 - **Bilingual UI**: All user-facing strings must support Simplified Chinese and English via `Bi("中文", "English")` and Apple-native `List(.insetGrouped)` + `#CF7D46` accent styling.
 - **Build & Verify Unsigned/Ad-Hoc IPA**: Run `./ipabuild.sh` (outputs `ErosionX_v<MARKETING_VERSION>_Bilingual.ipa` and verifies bundle ID, entitlements, `VideoCAML.bundle`, `FacetStrings.bundle`, and `AirBeepStartSilence.m4a`).

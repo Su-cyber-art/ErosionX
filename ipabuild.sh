@@ -48,11 +48,27 @@ cp -R "$DD_APP_PATH" "$TARGET_APP"
 echo "[*] Stripping temporary signatures..."
 codesign --remove "$TARGET_APP" 2>/dev/null || true
 rm -rf "$TARGET_APP/_CodeSignature" "$TARGET_APP/embedded.mobileprovision"
+if [ -d "$TARGET_APP/PlugIns" ]; then
+    while IFS= read -r -d '' appex; do
+        codesign --remove "$appex" 2>/dev/null || true
+        rm -rf "$appex/_CodeSignature" "$appex/embedded.mobileprovision"
+    done < <(find "$TARGET_APP/PlugIns" -maxdepth 1 -name '*.appex' -print0)
+fi
 
-echo "[*] Ad-hoc signing nested binaries & embedding App Group entitlements..."
+echo "[*] Ad-hoc signing nested binaries, Widget extension & embedding App Group entitlements..."
 while IFS= read -r -d '' item; do
     codesign --force --sign - --timestamp=none "$item"
 done < <(find "$TARGET_APP" -depth \( -name '*.framework' -o -name '*.dylib' \) -print0)
+
+if [ -d "$TARGET_APP/PlugIns" ]; then
+    while IFS= read -r -d '' appex; do
+        codesign --force --sign - \
+            --entitlements "$WORKING_LOCATION/ErosionBridgeWidget/ErosionBridgeWidget.entitlements" \
+            --generate-entitlement-der \
+            --timestamp=none \
+            "$appex"
+    done < <(find "$TARGET_APP/PlugIns" -maxdepth 1 -name '*.appex' -print0)
+fi
 
 codesign --force --sign - \
     --entitlements "$WORKING_LOCATION/Erosion/Erosion.entitlements" \
@@ -93,7 +109,20 @@ facet_zh = os.path.join(app, "FacetStrings.bundle", "zh-Hans.lproj", "Localizabl
 assert os.path.isfile(facet_zh), f"Missing FacetStrings.bundle zh-Hans strings at {facet_zh}"
 silent_m4a = os.path.join(app, "AirBeepStartSilence.m4a")
 assert os.path.isfile(silent_m4a), f"Missing AirBeepStartSilence.m4a at {silent_m4a}"
-print(f"[OK] Verified {display} ({bid}) v{info.get('CFBundleShortVersionString')} (Build {info.get('CFBundleVersion')}), AppGroups={groups}")
+
+widget_appex = os.path.join(app, "PlugIns", "ErosionBridgeWidget.appex")
+assert os.path.isdir(widget_appex), f"Missing ErosionBridgeWidget.appex at {widget_appex}"
+subprocess.run(["codesign", "--verify", "--strict", widget_appex], check=True)
+with open(os.path.join(widget_appex, "Info.plist"), "rb") as wf:
+    winfo = plistlib.load(wf)
+assert winfo.get("CFBundleIdentifier") == "com.altion.ErosionX.BridgeWidget", f"Unexpected widget bundle ID: {winfo.get('CFBundleIdentifier')}"
+assert winfo.get("CFBundleShortVersionString") == info.get("CFBundleShortVersionString"), "Widget MARKETING_VERSION mismatch"
+assert winfo.get("CFBundleVersion") == info.get("CFBundleVersion"), "Widget CURRENT_PROJECT_VERSION mismatch"
+went = plistlib.loads(subprocess.run(["codesign", "-d", "--entitlements", "-", "--xml", widget_appex], capture_output=True, check=True).stdout)
+assert "group.com.altion.ErosionX" in went.get("com.apple.security.application-groups", []), "Widget missing App Group entitlement"
+assert not went.get("com.apple.developer.team-identifier"), "Widget must not embed a developer Team ID"
+
+print(f"[OK] Verified {display} ({bid}) + ErosionBridgeWidget.appex v{info.get('CFBundleShortVersionString')} (Build {info.get('CFBundleVersion')}), AppGroups={groups}")
 VERIFY_BUNDLE
 
 echo "[*] Packaging IPA..."
