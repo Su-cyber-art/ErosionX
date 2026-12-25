@@ -23,6 +23,7 @@ struct FileRow: View {
     @State private var showInfo = false
     @State private var showPlistViewer = false
     @State private var showTextViewer = false
+    @State private var showImageViewer = false
     @State private var previewURL: URL?
     
     private var resolvedFileURL: URL {
@@ -42,6 +43,8 @@ struct FileRow: View {
                     let target = resolvedFileURL
                     if file.isZipArchive && file.type == .file {
                         promptUnzip()
+                    } else if conformsToImageViewer(target) {
+                        showImageViewer = true
                     } else if conformsToPlistViewer(target) {
                         showPlistViewer = true
                     } else if conformsToTextViewer(target) {
@@ -101,19 +104,34 @@ struct FileRow: View {
         .sheet(isPresented: $showTextViewer) {
             TextViewer(resolvedFileURL)
         }
+        .sheet(isPresented: $showImageViewer) {
+            ImageViewer(resolvedFileURL)
+        }
         .quickLookPreview($previewURL)
         // MARK: cell actions
         .contextMenu {
             if !isSelecting {
                 let target = resolvedFileURL
+                let canOpenImage = conformsToImageViewer(target)
                 let canOpenPlist = conformsToPlistViewer(target)
                 let canOpenText = conformsToTextViewer(target)
-                if canOpenText || canOpenPlist {
+                if canOpenImage || canOpenText || canOpenPlist {
                     Menu {
                         Button {
                             previewURL = target
                         } label: {
                             Label("快速查看", systemImage: "eye")
+                        }
+
+                        if canOpenImage {
+                            Button {
+                                showImageViewer = true
+                            } label: {
+                                Label(
+                                    LocalizationManager.isEnglish ? "Image Viewer" : "图片查看器",
+                                    systemImage: "photo"
+                                )
+                            }
                         }
                         
                         if canOpenPlist {
@@ -278,6 +296,9 @@ struct FileRow: View {
         let ext = file.fileURL.pathExtension.lowercased()
         if file.isZipArchive || ["zip", "ipa", "tipa", "tar", "gz", "bz2", "xz", "7z", "tendies", "passthm"].contains(ext) {
             return ("doc.zipper", .brown)
+        }
+        if hasKnownImageExtension(file.fileURL) {
+            return ("photo.fill", .pink)
         }
         switch ext {
         case "plist", "strings", "loctable", "entitlements", "mobileprovision", "xml":

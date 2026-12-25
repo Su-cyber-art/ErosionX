@@ -29,6 +29,8 @@ struct TweakDestinationView: View {
             BadgeTool()
         case .carPlayWallpaper:
             CarPlayWallpaperTool()
+        case .customRingtones:
+            RingtoneMakerView()
         case .dialerKeypad:
             KeypadView()
         case .airdrop:
@@ -66,6 +68,8 @@ struct TweakDestinationView: View {
             PowerTelemetryView()
         case .crashDiagnostics:
             CrashDiagnosticsView()
+        case .aiGatewayDiagnostics:
+            AppleIntelligenceDiagView()
         case .appGroupHub:
             AppGroupHubView()
         case .voiceMemosAI:

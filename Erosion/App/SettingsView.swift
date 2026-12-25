@@ -261,7 +261,7 @@ private struct OpenSourceCreditsView: View {
                     symbol: "shield.lefthalf.filled.badge.checkmark",
                     tint: Color.accentColor,
                     name: "Kianuni — Erosion-CN",
-                    description: Bi("防白苹果原位写入、动态偏移解析、双金库备份、去广告与跨容器诊断基座", "Bootloop-safe in-place MobileGestalt engine, dual-vault backup & cross-container toolbox"),
+                    description: Bi("防白苹果原位写入、双金库备份、开屏嗅探锁死、深水区瘦身、原生铃声直写与 AI 准入联检基座", "Bootloop-safe MobileGestalt engine, dual-vault backup, ad sniffer, deep slimming, ringtones & AI tri-check"),
                     url: "https://github.com/Kianuni/Erosion-CN"
                 )
                 LinkCreditCell(

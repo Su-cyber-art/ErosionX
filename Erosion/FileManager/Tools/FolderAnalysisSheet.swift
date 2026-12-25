@@ -36,7 +36,7 @@ private struct InfoFileWrapper: Identifiable {
 
 struct FolderAnalysisSheet: View {
     let rootURL: URL
-    var onNavigateToFolder: ((URL) -> Void)? = nil
+    var onLocateItem: ((_ folderURL: URL, _ highlightURL: URL?) -> Void)? = nil
 
     @Environment(\.dismiss) private var dismiss
 
@@ -297,8 +297,8 @@ struct FolderAnalysisSheet: View {
         } footer: {
             Text(
                 LocalizationManager.isEnglish
-                    ? "Uses POSIX fstatat (without following symlinks) to rank regular files by byte size. Tap a row for Info, or tap the folder icon to jump to its parent directory."
-                    : "采用 POSIX fstatat（不穿透符号链接）极速统计常规文件体积。点击行可查看简介，点击右侧文件夹图标可直达所在目录。"
+                    ? "Uses POSIX fstatat (without following symlinks) to rank regular files by byte size. Tap a row for Info, or tap the folder icon to locate and highlight it in its folder."
+                    : "采用 POSIX fstatat（不穿透符号链接）极速统计常规文件体积。点击行可查看简介，点击右侧图标可在所在目录中定位并高亮该文件。"
             )
         }
 
@@ -329,7 +329,13 @@ struct FolderAnalysisSheet: View {
                             .foregroundStyle(.secondary)
                             .frame(width: 30, alignment: .leading)
                     } else {
-                        Image(systemName: entry.isSymlink ? "arrow.up.right.circle" : (entry.isDirectory ? "folder" : "doc"))
+                        let symbolName: String = {
+                            if entry.isSymlink { return "arrow.up.right.circle" }
+                            if entry.isDirectory { return "folder" }
+                            if hasKnownImageExtension(entry.url) { return "photo" }
+                            return "doc"
+                        }()
+                        Image(systemName: symbolName)
                             .foregroundStyle(entry.isDirectory ? Color.accentColor : .secondary)
                             .frame(width: 20, alignment: .center)
                     }
@@ -357,15 +363,15 @@ struct FolderAnalysisSheet: View {
             }
             .buttonStyle(.plain)
 
-            if onNavigateToFolder != nil {
+            if let onLocateItem {
                 Button {
-                    onNavigateToFolder?(entry.parentURL)
+                    onLocateItem(entry.parentURL, entry.url)
                 } label: {
                     Image(systemName: "folder.badge.gearshape")
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.borderless)
-                .accessibilityLabel(LocalizationManager.isEnglish ? "Open Parent Folder" : "打开所在目录")
+                .accessibilityLabel(LocalizationManager.isEnglish ? "Show in Folder" : "在所在目录中定位")
             }
         }
         .contextMenu {
@@ -375,16 +381,16 @@ struct FolderAnalysisSheet: View {
                 Label(LocalizationManager.isEnglish ? "Get Info" : "显示简介", systemImage: "info.circle")
             }
 
-            if let onNavigateToFolder {
+            if let onLocateItem {
                 Button {
-                    onNavigateToFolder(entry.parentURL)
+                    onLocateItem(entry.parentURL, entry.url)
                 } label: {
-                    Label(LocalizationManager.isEnglish ? "Open Parent Folder" : "打开所在目录", systemImage: "folder")
+                    Label(LocalizationManager.isEnglish ? "Show in Folder" : "在所在目录中定位", systemImage: "scope")
                 }
 
                 if entry.isDirectory {
                     Button {
-                        onNavigateToFolder(entry.url)
+                        onLocateItem(entry.url, nil)
                     } label: {
                         Label(LocalizationManager.isEnglish ? "Open This Folder" : "进入此文件夹", systemImage: "arrow.right.circle")
                     }

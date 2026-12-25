@@ -306,14 +306,18 @@ struct AppGroupHubView: View {
         \(c2)
         DOMAIN,gspe1-ssl.ls.apple.com,\(policy)
         DOMAIN,api-siri-prod.apple.com,\(policy)
+        DOMAIN-SUFFIX,smp-device-content.apple.com,\(policy)
         DOMAIN-SUFFIX,issuer.apple.com,\(policy)
         DOMAIN-SUFFIX,ropes.apple.com,\(policy)
         DOMAIN,mask-api.icloud.com,\(policy)
+        DOMAIN,mask-api.fe2.apple-dns.net,\(policy)
         DOMAIN,mask.icloud.com,\(policy)
         DOMAIN,mask-h2.icloud.com,\(policy)
         DOMAIN-SUFFIX,app.apple.com,\(policy)
         DOMAIN-SUFFIX,apple-relay.apple.com,\(policy)
+        DOMAIN,apple-relay.mask.apple-dns.net,\(policy)
         DOMAIN-SUFFIX,apple-relay.cloudflare.com,\(policy)
+        DOMAIN,apple-carry-relay.cloudflare.com,\(policy)
         DOMAIN-SUFFIX,apple-relay.fastly-edge.com,\(policy)
         DOMAIN-SUFFIX,apple-relay.akamaized.net,\(policy)
         DOMAIN-SUFFIX,cp4.cloudflare.com,\(policy)
@@ -362,11 +366,14 @@ struct AppGroupHubView: View {
             - "+.issuer.apple.com"
             - "+.ropes.apple.com"
             - "mask-api.icloud.com"
+            - "mask-api.fe2.apple-dns.net"
             - "mask.icloud.com"
             - "mask-h2.icloud.com"
             - "+.app.apple.com"
             - "+.apple-relay.apple.com"
+            - "apple-relay.mask.apple-dns.net"
             - "+.apple-relay.cloudflare.com"
+            - "apple-carry-relay.cloudflare.com"
             - "+.apple-relay.fastly-edge.com"
             - "+.apple-relay.akamaized.net"
 
@@ -381,14 +388,18 @@ struct AppGroupHubView: View {
           \(sc2)
           - DOMAIN,gspe1-ssl.ls.apple.com,\(policy)
           - DOMAIN,api-siri-prod.apple.com,\(policy)
+          - DOMAIN-SUFFIX,smp-device-content.apple.com,\(policy)
           - DOMAIN-SUFFIX,issuer.apple.com,\(policy)
           - DOMAIN-SUFFIX,ropes.apple.com,\(policy)
           - DOMAIN,mask-api.icloud.com,\(policy)
+          - DOMAIN,mask-api.fe2.apple-dns.net,\(policy)
           - DOMAIN,mask.icloud.com,\(policy)
           - DOMAIN,mask-h2.icloud.com,\(policy)
           - DOMAIN-SUFFIX,app.apple.com,\(policy)
           - DOMAIN-SUFFIX,apple-relay.apple.com,\(policy)
+          - DOMAIN,apple-relay.mask.apple-dns.net,\(policy)
           - DOMAIN-SUFFIX,apple-relay.cloudflare.com,\(policy)
+          - DOMAIN,apple-carry-relay.cloudflare.com,\(policy)
           - DOMAIN-SUFFIX,apple-relay.fastly-edge.com,\(policy)
           - DOMAIN-SUFFIX,apple-relay.akamaized.net,\(policy)
           - DOMAIN-SUFFIX,cp4.cloudflare.com,\(policy)

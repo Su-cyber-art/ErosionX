@@ -131,7 +131,7 @@
 "Freeze the Clock icon second hand" = "Freeze the Clock icon second hand";
 "Stops the live second hand on the Clock app icon." = "Stops the live second hand on the Clock app icon.";
 "Metal performance HUD" = "Metal performance HUD";
-"Forces the Metal performance overlay on apps that render with Metal." = "Forces the Metal performance overlay on apps that render with Metal.";
+"Forces the Metal performance overlay on apps that render with Metal." = "Shows the CAMetalLayer FPS/frame-time HUD on developer-signed, sideloaded, and TestFlight apps on retail iOS without InternalInstall.";
 "Accessory developer mode" = "Accessory developer mode";
 "Enables the accessory developer options." = "Enables the accessory developer options.";
 "No activity yet." = "No activity yet.";

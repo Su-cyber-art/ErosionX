@@ -577,17 +577,217 @@ nonisolated func duplicateItemDetailed(_ url: URL) async -> Result<URL, Error> {
 
 // MARK: - Import Files & Folders (Streaming, Security-Scoped, SQLite-Safe)
 
-/// Scans incoming URLs to determine which item names already exist in `destDir`.
-nonisolated func detectImportCollisions(sourceURLs: [URL], destDir: URL) -> [String] {
+/// Scans incoming URLs to determine which item names already exist in `destDir`, and whether any collision involves directories on both sides.
+nonisolated func detectImportCollisionsInfo(sourceURLs: [URL], destDir: URL) -> (names: [String], hasFolderCollision: Bool) {
     var collisions: [String] = []
+    var hasFolderCollision = false
     for src in sourceURLs {
         let name = src.lastPathComponent
         let dest = destDir.appendingPathComponent(name)
-        if FileManager.default.fileExists(atPath: dest.path) {
+        var destSt = stat()
+        if lstat(dest.path, &destSt) == 0 {
             collisions.append(name)
+            var srcSt = stat()
+            if lstat(src.path, &srcSt) == 0,
+               (srcSt.st_mode & S_IFMT) == S_IFDIR,
+               (destSt.st_mode & S_IFMT) == S_IFDIR {
+                hasFolderCollision = true
+            }
         }
     }
-    return collisions
+    return (collisions, hasFolderCollision)
+}
+
+/// Scans incoming URLs to determine which item names already exist in `destDir`.
+nonisolated func detectImportCollisions(sourceURLs: [URL], destDir: URL) -> [String] {
+    detectImportCollisionsInfo(sourceURLs: sourceURLs, destDir: destDir).names
+}
+
+nonisolated private enum MergeUndoEntry {
+    case removeCreated(URL)
+    case restoreMoved(backupURL: URL, originalURL: URL)
+}
+
+/// Pre-flight validates a recursive folder merge before mutating any destination file.
+private nonisolated func validateMergeTree(srcDir: URL, destDir: URL, maxEntries: Int = 20_000) throws {
+    var scanned = 0
+    func walk(sDir: URL, dDir: URL) throws {
+        if FileManager.default.fileExists(atPath: dDir.appendingPathComponent(".erosion_adlock").path) {
+            throw FileManagerOpError.protectedPath(
+                LocalizationManager.isEnglish
+                    ? "Destination folder \"\(dDir.lastPathComponent)\" is locked by Splash Ad Blocker (.erosion_adlock). Unlock it before merging."
+                    : "目标文件夹「\(dDir.lastPathComponent)」含开屏广告防重建锁（.erosion_adlock），请先恢复读写权限后再合并。"
+            )
+        }
+
+        let children = try FileManager.default.contentsOfDirectory(at: sDir, includingPropertiesForKeys: nil)
+        let incomingLower = Set(children.map { $0.lastPathComponent.lowercased() })
+
+        for srcChild in children {
+            scanned += 1
+            if scanned > maxEntries {
+                throw FileManagerOpError.operationFailed(
+                    LocalizationManager.isEnglish
+                        ? "Folder contains more than \(maxEntries) items; merge aborted for safety."
+                        : "待合并文件夹条目超过 \(maxEntries) 项安全上限，已中止合并。"
+                )
+            }
+
+            var srcSt = stat()
+            guard lstat(srcChild.path, &srcSt) == 0 else { continue }
+            let srcType = srcSt.st_mode & S_IFMT
+            guard srcType == S_IFREG || srcType == S_IFDIR || srcType == S_IFLNK else { continue }
+
+            let name = srcChild.lastPathComponent
+            if let protectedReason = FileSafetyGuard.protectedFilenameReason(name) {
+                throw FileManagerOpError.protectedPath(protectedReason)
+            }
+
+            let destChild = dDir.appendingPathComponent(name)
+            if let split = SQLiteCompanionGuard.splitCompanion(filename: name),
+               !incomingLower.contains(split.baseName.lowercased()) {
+                let existingBase = dDir.appendingPathComponent(split.baseName)
+                if FileManager.default.fileExists(atPath: existingBase.path) {
+                    if let busy = SQLiteCompanionGuard.activeUseReason(forBaseDB: existingBase) {
+                        throw FileManagerOpError.sqliteInUse(busy)
+                    }
+                    throw FileManagerOpError.sqliteCompanionBlocked(
+                        LocalizationManager.isEnglish
+                            ? "Blocked merging standalone SQLite companion \"\(name)\" next to existing database \"\(split.baseName)\". Include the main database together with its companions."
+                            : "已拦截：禁止在已有数据库「\(split.baseName)」旁单独合并伴随文件「\(name)」，请连同主数据库一并导入。"
+                    )
+                }
+            }
+
+            var destSt = stat()
+            guard lstat(destChild.path, &destSt) == 0 else { continue }
+
+            if let reason = FileSafetyGuard.protectionReason(for: destChild, operation: .overwrite) {
+                throw FileManagerOpError.protectedPath(reason)
+            }
+
+            let destType = destSt.st_mode & S_IFMT
+            if srcType == S_IFDIR && destType == S_IFDIR {
+                try walk(sDir: srcChild, dDir: destChild)
+            } else if destType == S_IFDIR {
+                try SQLiteCompanionGuard.guardFolderNotHoldingActiveSQLite(at: destChild)
+            } else if let split = SQLiteCompanionGuard.splitCompanion(filename: name),
+                      incomingLower.contains(split.baseName.lowercased()) {
+                let baseURL = dDir.appendingPathComponent(split.baseName)
+                if FileManager.default.fileExists(atPath: baseURL.path),
+                   let busy = SQLiteCompanionGuard.activeUseReason(forBaseDB: baseURL) {
+                    throw FileManagerOpError.sqliteInUse(busy)
+                }
+            } else {
+                try SQLiteCompanionGuard.guardMutation(on: destChild, operation: .overwrite)
+            }
+        }
+    }
+
+    try walk(sDir: srcDir, dDir: destDir)
+}
+
+/// Recursively merges `srcRoot` into existing directory `destRoot`, replacing matching files while preserving untouched destination files and rolling back completely on any error.
+private nonisolated func mergeDirectoryAtomically(from srcRoot: URL, into destRoot: URL) throws {
+    if let reason = FileSafetyGuard.protectionReason(for: destRoot, operation: .overwrite) {
+        throw FileManagerOpError.protectedPath(reason)
+    }
+    try validateMergeTree(srcDir: srcRoot, destDir: destRoot)
+
+    let parentDir = destRoot.deletingLastPathComponent()
+    let backupRoot = parentDir.appendingPathComponent(".\(destRoot.lastPathComponent).erosion-merge-bak-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: backupRoot, withIntermediateDirectories: true)
+    defer {
+        try? FileManager.default.removeItem(at: backupRoot)
+    }
+
+    var undoLog: [MergeUndoEntry] = []
+    var backupCounter = 0
+
+    func applyTree(sDir: URL, dDir: URL) throws {
+        let rawChildren = try FileManager.default.contentsOfDirectory(at: sDir, includingPropertiesForKeys: nil)
+        let orderedChildren = rawChildren.sorted { lhs, rhs in
+            let lIsComp = SQLiteCompanionGuard.splitCompanion(filename: lhs.lastPathComponent) != nil
+            let rIsComp = SQLiteCompanionGuard.splitCompanion(filename: rhs.lastPathComponent) != nil
+            if lIsComp != rIsComp { return !lIsComp }
+            return lhs.lastPathComponent < rhs.lastPathComponent
+        }
+        let incomingLower = Set(orderedChildren.map { $0.lastPathComponent.lowercased() })
+
+        for srcChild in orderedChildren {
+            var srcSt = stat()
+            guard lstat(srcChild.path, &srcSt) == 0 else { continue }
+            let srcType = srcSt.st_mode & S_IFMT
+            guard srcType == S_IFREG || srcType == S_IFDIR || srcType == S_IFLNK else { continue }
+
+            let name = srcChild.lastPathComponent
+            let destChild = dDir.appendingPathComponent(name)
+            var destSt = stat()
+            let destExists = (lstat(destChild.path, &destSt) == 0)
+
+            if !destExists {
+                undoLog.append(.removeCreated(destChild))
+                try copyItemSafely(from: srcChild, to: destChild)
+                continue
+            }
+
+            let destType = destSt.st_mode & S_IFMT
+            if srcType == S_IFDIR && destType == S_IFDIR {
+                try applyTree(sDir: srcChild, dDir: destChild)
+                continue
+            }
+
+            let replacingSQLite = (destType == S_IFREG && SQLiteCompanionGuard.isSQLiteDatabase(destChild))
+                || (srcType == S_IFREG && SQLiteCompanionGuard.isSQLiteDatabase(srcChild))
+
+            backupCounter += 1
+            let backupSlot = backupRoot.appendingPathComponent("bak_\(backupCounter)")
+            try FileManager.default.moveItem(at: destChild, to: backupSlot)
+            undoLog.append(.restoreMoved(backupURL: backupSlot, originalURL: destChild))
+
+            if replacingSQLite {
+                for suffix in SQLiteCompanionGuard.companionSuffixes {
+                    let compName = name + suffix
+                    if !incomingLower.contains(compName.lowercased()) {
+                        let staleComp = dDir.appendingPathComponent(compName)
+                        var compSt = stat()
+                        if lstat(staleComp.path, &compSt) == 0 {
+                            backupCounter += 1
+                            let compBackup = backupRoot.appendingPathComponent("bak_\(backupCounter)")
+                            try FileManager.default.moveItem(at: staleComp, to: compBackup)
+                            undoLog.append(.restoreMoved(backupURL: compBackup, originalURL: staleComp))
+                        }
+                    }
+                }
+            }
+
+            undoLog.append(.removeCreated(destChild))
+            try copyItemSafely(from: srcChild, to: destChild)
+        }
+    }
+
+    do {
+        try applyTree(sDir: srcRoot, dDir: destRoot)
+    } catch {
+        for entry in undoLog.reversed() {
+            switch entry {
+            case .removeCreated(let createdURL):
+                var st = stat()
+                if lstat(createdURL.path, &st) == 0 {
+                    try? FileManager.default.removeItem(at: createdURL)
+                }
+            case .restoreMoved(let backupURL, let originalURL):
+                var st = stat()
+                if lstat(originalURL.path, &st) == 0 {
+                    try? FileManager.default.removeItem(at: originalURL)
+                }
+                if lstat(backupURL.path, &st) == 0 {
+                    try? FileManager.default.moveItem(at: backupURL, to: originalURL)
+                }
+            }
+        }
+        throw error
+    }
 }
 
 /// Imports one or more files and/or folders recursively into `destDir` with collision handling and safety guards.
@@ -703,6 +903,14 @@ nonisolated func importItemsDetailed(
                             }
                             var destStat = stat()
                             let destIsDir = (lstat(rawDestURL.path, &destStat) == 0) && ((destStat.st_mode & S_IFMT) == S_IFDIR)
+
+                            if collisionPolicy == .mergeReplace && srcIsDir && destIsDir {
+                                try mergeDirectoryAtomically(from: srcURL, into: rawDestURL)
+                                createdURLs.append(rawDestURL)
+                                succeeded += 1
+                                continue
+                            }
+
                             if destIsDir {
                                 try SQLiteCompanionGuard.guardFolderNotHoldingActiveSQLite(at: rawDestURL)
                             } else if let split = SQLiteCompanionGuard.splitCompanion(filename: name),
@@ -818,8 +1026,13 @@ func copyFileToClipboard(_ url: URL) -> Bool {
     return false
 }
 
+private nonisolated let knownImageExtensions: Set<String> = [
+    "png", "apng", "jpg", "jpeg", "gif", "webp", "heic", "heif", "avif",
+    "bmp", "ico", "cur", "tiff", "tif", "icns", "dng"
+]
+
 private nonisolated let knownBinaryExtensions: Set<String> = [
-    "jpg", "jpeg", "png", "heic", "heif", "gif", "webp", "bmp", "ico", "tiff", "tif",
+    "jpg", "jpeg", "png", "apng", "heic", "heif", "avif", "gif", "webp", "bmp", "ico", "cur", "tiff", "tif", "icns", "dng",
     "mp4", "mov", "m4v", "avi", "mkv", "m4a", "mp3", "wav", "aac", "flac", "ogg", "caf",
     "zip", "ipa", "tipa", "tar", "gz", "bz2", "xz", "7z", "rar", "dmg", "pkg",
     "sqlite", "sqlite3", "db", "sqlitedb", "wal", "shm", "csstore", "car", "nib", "mom", "omo",
@@ -889,6 +1102,59 @@ private nonisolated func isValidUTF8Prefix(_ data: Data) -> Bool {
     }
 
     return String(bytes: bytes.prefix(checkCount), encoding: .utf8) != nil
+}
+
+nonisolated func hasKnownImageExtension(_ url: URL) -> Bool {
+    let ext = url.pathExtension.lowercased()
+    return !ext.isEmpty && knownImageExtensions.contains(ext)
+}
+
+nonisolated func conformsToImageViewer(_ url: URL) -> Bool {
+    guard let st = regularFileStat(url),
+          st.st_size > 0,
+          Int64(st.st_size) <= 64 * 1024 * 1024 else {
+        return false
+    }
+
+    let ext = url.pathExtension.lowercased()
+    if !ext.isEmpty {
+        if knownImageExtensions.contains(ext) {
+            return true
+        }
+        if knownTextExtensions.contains(ext) || knownBinaryExtensions.contains(ext) {
+            return false
+        }
+    }
+
+    // Detect extensionless / cache-hashed image assets (PNG, JPEG, GIF, WebP, HEIC/AVIF) by magic header
+    guard let header = readFilePrefix(url, maxBytes: 16), header.count >= 4 else {
+        return false
+    }
+    let b = [UInt8](header)
+    if b.count >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+        && b[4] == 0x0D && b[5] == 0x0A && b[6] == 0x1A && b[7] == 0x0A {
+        return true
+    }
+    if b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF {
+        return true
+    }
+    if b.count >= 6 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38
+        && (b[4] == 0x37 || b[4] == 0x39) && b[5] == 0x61 {
+        return true
+    }
+    if b.count >= 12 && b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46
+        && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50 {
+        return true
+    }
+    if b.count >= 12 && b[4] == 0x66 && b[5] == 0x74 && b[6] == 0x79 && b[7] == 0x70 {
+        if let brand = String(bytes: b[8..<12], encoding: .ascii) {
+            let imageBrands: Set<String> = ["heic", "heix", "hevc", "mif1", "msf1", "avif", "avis"]
+            if imageBrands.contains(brand) {
+                return true
+            }
+        }
+    }
+    return false
 }
 
 nonisolated func conformsToPlistViewer(_ url: URL) -> Bool {

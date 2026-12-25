@@ -6,9 +6,9 @@ import SwiftUI
 nonisolated enum TweakItemID: String, CaseIterable, Identifiable, Hashable {
     case posterBoard, passcodeTheme, liquidGlass, customIcons, homeOrganizer, statusBar, settingsTransfer, dialerKeypad
     case airdrop, callToneSilence, watchPairing, proCamera, systemTweaks
-    case launchImages, walletCard, appBadges, carPlayWallpaper, appNotificationSounds, appGroupHub
+    case launchImages, walletCard, appBadges, carPlayWallpaper, customRingtones, appNotificationSounds, appGroupHub
     case unifiedBackups, appDataBackup, cacheCleaner, adCacheBlocker
-    case powerTelemetry, crashDiagnostics, voiceMemosAI
+    case powerTelemetry, crashDiagnostics, aiGatewayDiagnostics, voiceMemosAI
     case mobileGestalt, sandboxTokens, configSupervision, fileOperations
 
     var id: String { rawValue }
@@ -275,6 +275,16 @@ struct TweakCatalog {
                 keywords: "carplay cpbitmap car 车载 壁纸"
             ),
             TweakItemSpec(
+                id: .customRingtones,
+                category: .apps,
+                symbol: "music.quarternote.3",
+                tint: .accentColor,
+                title: Bi("免电脑原生来电铃声直写", "Custom System Ringtones"),
+                shortTitle: Bi("原生来电铃声", "Ringtones"),
+                subtitle: Bi("导入音视频自动裁剪编码 .m4r，直写系统电话铃声列表", "Trim audio/video to ≤38s .m4r & register in Ringtones.plist"),
+                keywords: "ringtone m4r audio video 来电 电话 铃声 转码 直写"
+            ),
+            TweakItemSpec(
                 id: .appNotificationSounds,
                 category: .apps,
                 symbol: "bell.and.waves.left.and.right.fill",
@@ -321,20 +331,20 @@ struct TweakCatalog {
                 category: .backupsAndClean,
                 symbol: "sparkles",
                 tint: .cyan,
-                title: Bi("容器缓存扫描与清理", "Container Cache Cleaner"),
-                shortTitle: Bi("容器缓存清理", "Cache Cleaner"),
-                subtitle: Bi("POSIX fstatat 极速扫描全机应用与共享组缓存垃圾并安全释放空间", "Fast POSIX scan & cleanup across app and AppGroup caches"),
-                keywords: "cache clean storage 缓存 清理 垃圾 空间"
+                title: Bi("容器缓存与深水区专清", "Cache & Deep App Slimming"),
+                shortTitle: Bi("缓存与深水区", "Cache Cleaner"),
+                subtitle: Bi("通用缓存极速清理 + 微信/Telegram/短视频深水区膨胀专清（不伤聊天）", "Fast POSIX cache cleanup + WeChat/Telegram/short-video deep slimming"),
+                keywords: "cache clean storage wechat telegram douyin 缓存 清理 深水区 微信 小程序 视频号"
             ),
             TweakItemSpec(
                 id: .adCacheBlocker,
                 category: .backupsAndClean,
                 symbol: "lock.shield.fill",
                 tint: .orange,
-                title: Bi("开屏广告缓存精准锁死", "Splash Ad Cache Blocker"),
+                title: Bi("开屏广告嗅探与精准锁死", "Splash Ad Sniffer & Blocker"),
                 shortTitle: Bi("去开屏广告", "Ad Blocker"),
-                subtitle: Bi("精准清空第三方应用开屏广告目录并施加 chmod 0555 只读防重生锁", "Purge & chmod-lock splash ad cache folders across apps"),
-                keywords: "ad splash chmod 开屏 广告 锁死 净化"
+                subtitle: Bi("内置目录库 + 未知开屏 SDK 魔数嗅探预览、只读防重建锁与 JSON 规则共享", "Built-in catalog + unknown SDK sniffer, chmod lock & portable JSON rules"),
+                keywords: "ad splash chmod sniffer 开屏 广告 嗅探 锁死 净化"
             ),
 
             // diagnostics
@@ -357,6 +367,16 @@ struct TweakCatalog {
                 shortTitle: Bi("崩溃与杀后台", "Crash Logs"),
                 subtitle: Bi("解析系统 .ips 闪退报告与 Jetsam 内存不足杀后台记录", "Inspect system .ips crash reports and Jetsam memory kills"),
                 keywords: "crash ips jetsam panic 崩溃 闪退 杀后台 日志"
+            ),
+            TweakItemSpec(
+                id: .aiGatewayDiagnostics,
+                category: .diagnostics,
+                symbol: "globe.americas.fill",
+                tint: .purple,
+                title: Bi("Apple 智能准入与报告联检", "AI Geo-Verdict & Report Check"),
+                shortTitle: Bi("AI 准入联检", "AI Tri-Check"),
+                subtitle: Bi("实测苹果 gspe1-ssl 准入国家码、5 路分流出口与 AI 报告离线解读", "Live gspe1-ssl country probe, 5-lane PCC routing & offline report decoder"),
+                keywords: "apple intelligence pcc gspe1 chatgpt report 准入 国家码 分流 体检 报告"
             ),
             TweakItemSpec(
                 id: .voiceMemosAI,

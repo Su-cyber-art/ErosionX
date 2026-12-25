@@ -37,6 +37,12 @@ nonisolated private struct ScopedImportItem: @unchecked Sendable {
     }
 }
 
+private struct AnalysisNavigationTarget: Identifiable, Hashable {
+    let id = UUID()
+    let folderURL: URL
+    let highlightURL: URL?
+}
+
 private struct BreadcrumbSegment: Identifiable, Hashable {
     let id: String
     let title: String
@@ -74,8 +80,11 @@ struct FileBrowserView: View {
     @State private var showFolderImporter = false
     @State private var showWiFiShare = false
     @State private var showFolderAnalysis = false
-    @State private var pendingAnalysisNavURL: URL?
-    @State private var analysisNavigateURL: URL?
+    @State private var pendingAnalysisNavTarget: AnalysisNavigationTarget?
+    @State private var analysisNavTarget: AnalysisNavigationTarget?
+    @State private var localHighlightURL: URL?
+    @State private var pendingLocalHighlightScroll = false
+    @State private var localHighlightTrigger: Int = 0
     @State private var breadcrumbTarget: BreadcrumbSegment?
     @State private var copiedPathFeedback = false
     @State private var showFailure = false
@@ -97,8 +106,8 @@ struct FileBrowserView: View {
     @State private var folderSizeTask: Task<Void, Never>?
 
     private var normalizedHighlightID: String? {
-        guard let highlightTargetURL else { return nil }
-        return FMNavigationStore.canonicalPath(highlightTargetURL.path)
+        guard let activeURL = localHighlightURL ?? highlightTargetURL else { return nil }
+        return FMNavigationStore.canonicalPath(activeURL.path)
     }
 
     private var allVisibleSelected: Bool {
@@ -210,6 +219,9 @@ struct FileBrowserView: View {
                 }
             }
             .onChange(of: loadRevision) {
+                scrollToHighlightedIfNeeded(using: scrollProxy)
+            }
+            .onChange(of: localHighlightTrigger) {
                 scrollToHighlightedIfNeeded(using: scrollProxy)
             }
             .onAppear {
@@ -404,22 +416,39 @@ struct FileBrowserView: View {
             WiFiShareSheet(rootURL: path)
         }
         .sheet(isPresented: $showFolderAnalysis, onDismiss: {
-            if let target = pendingAnalysisNavURL {
-                pendingAnalysisNavURL = nil
-                analysisNavigateURL = target
+            if let target = pendingAnalysisNavTarget {
+                pendingAnalysisNavTarget = nil
+                analysisNavTarget = target
+            } else if pendingLocalHighlightScroll {
+                pendingLocalHighlightScroll = false
+                didAutoScrollToHighlight = false
+                localHighlightTrigger &+= 1
             }
         }) {
-            FolderAnalysisSheet(rootURL: path) { targetURL in
-                let targetCanon = FMNavigationStore.canonicalPath(targetURL.path)
+            FolderAnalysisSheet(rootURL: path) { targetFolderURL, itemHighlightURL in
+                let targetCanon = FMNavigationStore.canonicalPath(targetFolderURL.path)
                 let currentCanon = FMNavigationStore.canonicalPath(path.path)
                 if targetCanon != currentCanon {
-                    pendingAnalysisNavURL = targetURL
+                    pendingAnalysisNavTarget = AnalysisNavigationTarget(
+                        folderURL: targetFolderURL,
+                        highlightURL: itemHighlightURL
+                    )
+                } else if let itemHighlightURL {
+                    if !searchText.isEmpty {
+                        searchText = ""
+                    }
+                    localHighlightURL = itemHighlightURL
+                    pendingLocalHighlightScroll = true
                 }
                 showFolderAnalysis = false
             }
         }
-        .navigationDestination(item: $analysisNavigateURL) { targetURL in
-            FileBrowserView(path: targetURL, shouldGrant: true)
+        .navigationDestination(item: $analysisNavTarget) { target in
+            FileBrowserView(
+                path: target.folderURL,
+                shouldGrant: true,
+                highlightTargetURL: target.highlightURL
+            )
         }
         .navigationDestination(item: $breadcrumbTarget) { seg in
             FileBrowserView(
@@ -1420,10 +1449,37 @@ struct FileBrowserView: View {
             guard !urls.isEmpty else { return }
             // Acquire security-scoped access synchronously inside callback so iOS File Providers keep access valid across alerts
             let scopedItems = urls.map { ScopedImportItem(url: $0, hasScope: $0.startAccessingSecurityScopedResource()) }
-            let collisions = detectImportCollisions(sourceURLs: urls, destDir: path)
+            let collisionInfo = detectImportCollisionsInfo(sourceURLs: urls, destDir: path)
+            let collisions = collisionInfo.names
 
             if collisions.isEmpty {
                 executeImport(scopedItems: scopedItems, policy: .keepBoth)
+            } else if collisionInfo.hasFolderCollision {
+                let preview = collisions.prefix(3).joined(separator: "、")
+                let more = collisions.count > 3 ? "…" : ""
+                let title = LocalizationManager.isEnglish ? "Folder Already Exists" : "检测到同名文件夹"
+                let body = LocalizationManager.isEnglish
+                    ? "Destination already contains \"\(preview)\"\(more). Merge (replace matching files while keeping other local files), keep both, or replace the entire folder?"
+                    : "当前目录已存在「\(preview)」\(more)。可选择「合并」（覆盖同名文件并保留目录内其余本地文件）、「保留两者」或「整夹覆盖替换」。"
+
+                Alertinator.shared.choose(
+                    title: title,
+                    body: body,
+                    actions: [
+                        (LocalizationManager.isEnglish ? "Merge (Replace Matching Files)" : "合并（覆盖同名文件，保留其余）", .default, {
+                            executeImport(scopedItems: scopedItems, policy: .mergeReplace)
+                        }),
+                        (LocalizationManager.isEnglish ? "Keep Both" : "保留两者", .default, {
+                            executeImport(scopedItems: scopedItems, policy: .keepBoth)
+                        }),
+                        (LocalizationManager.isEnglish ? "Replace Entire Folder" : "整夹覆盖替换", .destructive, {
+                            executeImport(scopedItems: scopedItems, policy: .replace)
+                        })
+                    ],
+                    onCancel: {
+                        for item in scopedItems { item.release() }
+                    }
+                )
             } else {
                 let preview = collisions.prefix(3).joined(separator: "、")
                 let more = collisions.count > 3 ? "…" : ""

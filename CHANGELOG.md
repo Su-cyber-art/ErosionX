@@ -3,6 +3,31 @@
 > **[简体中文](#简体中文) · [English](#english)**  
 > 各版本安装包与发布说明另见 [Releases](https://github.com/Su-cyber-art/ErosionX/releases)。
 
+## ErosionX v1.4.0 (Build 9) — 2026-12-25
+
+智能合入 **[Kianuni / Erosion-CN v1.0.12 → v1.0.19 (`a6921d6`)](https://github.com/Kianuni/Erosion-CN)** 全部独特新增模块与底层防闪退/防卡死补丁（自动去重桌面布局快照等 `ErosionX` 已有超集模块，并统一适配 `ErosionX v1.3` 原生分组列表与铜橙品牌视觉）：
+
+1. **免电脑原生来电铃声制作与直写 (`RingtoneMakerView`)**：
+   - 支持直接导入 `MP3 / M4A / WAV / FLAC` 音频或 `MP4 / MOV` 视频伴音，端侧自动截取 `≤ 38 秒` 并编码为苹果标准 AAC `.m4r`，直接注册写入 `/private/var/mobile/Media/iTunes_Control/iTunes/Ringtones.plist` 与 `Ringtones/`（首次写入自动保存 `OriginalRingtonesBackup.plist` 初始备份，支持应用内试听、导出分享、删除与一键还原）；
+2. **Apple 智能准入国家码实测与离线报告解读三联检 (`AppleIntelligenceDiagView`)**：
+   - **本机硬件与地区实时基线**：同屏核验 `Apple Intelligence` 总开关、生效地区码/监管型号、`green-tea` 国行门禁、系统 `Locale` 地区（提示 `TW` vs `CN/US` 差异）与 `SiriHub` 冲突；
+   - **苹果准入网关与 5 路分流连通性实测**：按需请求 `gspe1-ssl.ls.apple.com/pep/gcc` 实时读取苹果服务端判定的两字母国家码（含 `iOS 27.2+` 证书固定 MitM 排障提醒），并行探测国内直连防全局代理泄漏、`ChatGPT` 实际出口机房、`guzzoni` 语音核心及 `Apple PCC` 盲签名/边缘中继 TLS 握手；
+   - **纯离线 `Apple_Intelligence_Report.json` 解读器**：零上传解析系统导出的隐私报告，直观统计端侧本地模型（`On-Device`）与 `Apple PCC` 云端推理调用次数及每次调用的完整元数据与载荷摘要；
+3. **开屏广告未知 SDK 魔数嗅探器、跨机 JSON 规则共享与 `O(1)` 增量同步 (`AdSmartSnifferSheet` / `AdCacheBlockerView`)**：
+   - 新增启发式词法 + 文件头魔数嗅探器，自动揪出尚未收录的第三方开屏 SDK 目录与无后缀 `WebP / JPEG / GIF / MP4` 广告素材，支持直接在应用内预览广告样本图后一键加入监控并施加 `0555 + .erosion_adlock` 防重建锁；
+   - 支持将自定义去广告规则导出为跨设备通用的 `JSON`（自动按本机 `Bundle ID / AppGroup` 重新映射容器 UUID），补充菜鸟视频开屏缓存规则，并将自定义规则增删升级为 `O(1)` 增量同步而无需重扫全机容器；
+4. **微信 / Telegram / 短视频「深水区」专项安全瘦身 (`DeepAppSlimmingView` / `CacheCleanerView`)**：
+   - 在「容器缓存清理」新增分段模式切换，定向扫描藏在 `Documents` 与 `AppGroup` 中的微信小程序离线包、视频号流缓存（含各 32 位账号目录）、Telegram `postbox/media` 群组媒体缓存以及抖音/TikTok/小红书/B 站/QQ 视频流与 `Gecko` H5 离线热更包；内置硬编码护栏强制跳过一切 `.sqlite / .db / WCDB` 聊天数据库、登录态与本地未发布草稿；
+5. **文件管理器文件夹「合并导入」、页内查找与动图/无后缀缓存图查看器 (`FileHelpers` / `TextViewer` / `ImageViewer` / `FolderAnalysisSheet`)**：
+   - 导入同名文件夹新增 **「合并（覆盖同名文件，保留其余）」** 策略，支持递归预检、SQLite `-wal/-shm/-journal` 伴随集防拆散保护与异常全量回滚；
+   - 内置全新 **`ImageViewer`**（支持动态 `GIF / WebP / APNG`、`HEIC / AVIF / PNG / JPEG`、无后缀魔数缓存图识别、双击/双指缩放与对比度背景切换），为 `TextViewer` 接入 iOS 原生 **`UITextView` 页内查找导航栏**，并支持在「目录深度分析」中一键跳转并高亮定位目标文件；
+6. **底层沙盒、`iOS 27.3` `CSStore2` 布局与防闪退/防卡死加固**：
+   - `CSStoreResolver.m` 新增 `iOS 27.3` 全部 6 组 `0x25c / 0x260` `CSStore2` 二进制记录布局（`27.3b..27.3t`）；
+   - `GXHotd0gAccess.m` 与 `Hotd0gShim.m` 新增本地 `Documents/.CarrierMarker_DoNotDelete` 载体 + `stat()` 秒取 `/private/var/mobile/Library` Inode 授权通道，并对 `VoiceShortcuts.xpc` `NSCocoaErrorDomain 4097`（证书缺 Siri 权限或通配符描述文件、卸载系统「快捷指令」）实现毫秒级唤醒熔断（返回 `-8` 并给出全能签/轻松签勾选「使用证书 Bundle ID」精准排障指引）；
+   - `GestaltView` 初始授权全面升级为 `wq.grantAccessAsync` 后台异步执行并在原厂备份副标题展示备份时的系统构建号（`CacheVersion`）；同步 `AppleFlow v1.0.5` 分流域名与零售版 `Metal 性能 HUD` 作用域说明。
+
+---
+
 ## ErosionX v1.3.1 (Build 8) — 2026-12-23
 
 1. **彻底修复进入「全站备份与恢复中心」触发 `Hotd0g` 重复消费沙盒令牌导致槽位耗尽报错 (`the sandbox extension could not be consumed`) 与界面卡顿的严重问题**：

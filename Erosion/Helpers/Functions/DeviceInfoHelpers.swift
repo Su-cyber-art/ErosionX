@@ -25,8 +25,14 @@ func isSupported() -> Bool {
 }
 
 /// Returns `true` if the current iOS version/build patches `worse_query` (26.7.3+, 27.3 beta 2+ / final, 27.4+, or 28+).
+/// On these builds ErosionX automatically switches to the Splork (hotd0g) sandbox route.
 func isWorseQueryPatchedOS() -> Bool {
     return isPatchedWorseQueryOS(version: vrs, build: buildNumber())
+}
+
+/// Returns `true` when the Splork (hotd0g) compatibility route is used instead of the legacy `worse_query` exploit.
+func isSplorkRouteActive() -> Bool {
+    return isWorseQueryPatchedOS()
 }
 
 /// Returns `true` specifically on iOS 27.3 beta 1 (`24C503*`), where `worse_query` remains unpatched.

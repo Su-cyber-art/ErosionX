@@ -398,6 +398,7 @@ nonisolated struct AdCacheFolderItem: Identifiable, Hashable, Sendable {
     let sdkNameEN: String
     let isDirectory: Bool
     var isCustomRule: Bool
+    var isBuiltInRule: Bool = false
     var isContainerWhitelisted: Bool
     var isPathWhitelisted: Bool
     var cachedBytes: Int64
@@ -1065,12 +1066,14 @@ struct AdCacheBlockerView: View {
     @State private var previewTarget: AdFilePreviewTarget?
     @State private var showAddCustomSheet = false
     @State private var showWhitelistSheet = false
+    @State private var showSmartSnifferSheet = false
+    @State private var hasCompletedInitialScan = false
     @State private var whitelistRulesCount = AdWhitelistStore.shared.rulesSnapshot().count
 
     private static var isEn: Bool { LocalizationManager.isEnglish }
     nonisolated private static let sentinelFileName = ".erosion_adlock"
 
-    nonisolated fileprivate static let protectedBundleIDs: Set<String> = [
+    nonisolated static let protectedBundleIDs: Set<String> = [
         "com.altion.ErosionX",
         "com.jbdotparty.Erosion",
         "com.apple.PosterBoard",
@@ -1210,7 +1213,8 @@ struct AdCacheBlockerView: View {
             ("Library/Caches/DoubanAdCache", "豆瓣开屏广告", "Douban Ad Cache")
         ],
         "com.cainiao.cnwireless": [
-            ("Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache", "菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache")
+            ("Library/Caches/com.pinterest.PINDiskCache.CNLaunchSplashFileDiskCache", "菜鸟开屏广告缓存 (CNLaunchSplash)", "Cainiao Launch Splash Cache"),
+            ("Library/Caches/com.pinterest.CNSplashDiskCache.CNLaunchSplashVideoFileDiskCache", "菜鸟视频开屏广告缓存 (CNLaunchSplashVideo)", "Cainiao Launch Splash Video Cache")
         ]
     ]
 
@@ -1755,6 +1759,13 @@ struct AdCacheBlockerView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
+                    showSmartSnifferSheet = true
+                } label: {
+                    ToolbarLabel(Self.isEn ? "Sniff" : "嗅探", symbol: "sparkle.magnifyingglass")
+                }
+                .disabled(isOperating)
+
+                Button {
                     showWhitelistSheet = true
                 } label: {
                     ToolbarLabel(Self.isEn ? "Whitelist" : "白名单", symbol: "checkmark.shield")
@@ -1795,18 +1806,29 @@ struct AdCacheBlockerView: View {
         .sheet(isPresented: $showWhitelistSheet) {
             AdWhitelistManagerSheet(initialContainers: discoveredContainerOptions)
         }
+        .sheet(isPresented: $showSmartSnifferSheet) {
+            AdSmartSnifferSheet(
+                existingCanonicalPaths: Set(allEntries.flatMap { $0.items.map { AdCustomWatchStore.canonicalVarPath($0.fullPath) } }),
+                onRulesMutated: {
+                    syncCustomRulesIncrementally(refreshExistingCustomDiskState: true)
+                }
+            )
+        }
         .onReceive(NotificationCenter.default.publisher(for: AdCustomWatchStore.didChangeNotification)) { _ in
-            if !isScanning && !isOperating {
-                scanAdFolders()
-            }
+            syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
         }
         .onReceive(NotificationCenter.default.publisher(for: AdWhitelistStore.didChangeNotification)) { _ in
             refreshWhitelistFlagsAndAutoUnlockIfNeeded()
         }
         .onAppear {
             whitelistRulesCount = AdWhitelistStore.shared.rulesSnapshot().count
-            if allEntries.isEmpty && !isScanning && !isOperating {
+            if !hasCompletedInitialScan && !isScanning && !isOperating {
                 scanAdFolders()
+            }
+        }
+        .onDisappear {
+            if isScanning {
+                stopScan()
             }
         }
     }
@@ -2109,6 +2131,9 @@ struct AdCacheBlockerView: View {
                 guard self.activeScanToken?.id == token.id else { return }
                 self.allEntries = finalEntries
                 self.scanCompletedCount = finalCompleted
+                if !token.isCancelled {
+                    self.hasCompletedInitialScan = true
+                }
                 self.isScanning = false
                 self.isStopping = false
             }
@@ -2150,19 +2175,87 @@ struct AdCacheBlockerView: View {
     private func removeCustomItem(_ item: AdCacheFolderItem, in entry: AppAdCacheEntry) {
         guard !isScanning && !isOperating else { return }
         if item.isLockedReadOnly {
+            busyFolderID = item.id
             isOperating = true
             DispatchQueue.global(qos: .userInitiated).async {
-                _ = Self.setAdTargetLocked(item: item, containerURL: entry.containerURL, locked: false)
-                AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+                let outcome = Self.setAdTargetLocked(item: item, containerURL: entry.containerURL, locked: false)
                 DispatchQueue.main.async {
+                    busyFolderID = nil
                     isOperating = false
+                    if item.isBuiltInRule && outcome.ok {
+                        updateFolderState(
+                            appID: entry.id,
+                            folderID: item.id,
+                            mode: outcome.mode,
+                            bytes: outcome.bytes,
+                            hasSentinel: outcome.hasSentinel
+                        )
+                    }
+                    AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+                    syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
                     Haptic.shared.notify(.success)
-                    scanAdFolders()
+                    ErosionManager.shared.refreshFiles.toggle()
                 }
             }
         } else {
             AdCustomWatchStore.shared.remove(fullPath: item.fullPath)
+            syncCustomRulesIncrementally(refreshExistingCustomDiskState: false)
             Haptic.shared.play(.soft)
+        }
+    }
+
+    private func syncCustomRulesIncrementally(refreshExistingCustomDiskState: Bool) {
+        guard hasCompletedInitialScan && !isScanning else { return }
+        let customRules = AdCustomWatchStore.shared.rulesSnapshot()
+        let activeCustomPaths = Set(customRules.map { AdCustomWatchStore.canonicalVarPath($0.fullPath) })
+
+        var pruned = allEntries
+        var didMutateInMemory = false
+        for eIdx in pruned.indices {
+            var nextItems: [AdCacheFolderItem] = []
+            nextItems.reserveCapacity(pruned[eIdx].items.count)
+            for var item in pruned[eIdx].items {
+                let itemCanon = AdCustomWatchStore.canonicalVarPath(item.fullPath)
+                if item.isCustomRule && !activeCustomPaths.contains(itemCanon) {
+                    didMutateInMemory = true
+                    if item.isBuiltInRule {
+                        item.isCustomRule = false
+                        nextItems.append(item)
+                    }
+                } else {
+                    nextItems.append(item)
+                }
+            }
+            pruned[eIdx].items = nextItems
+        }
+
+        if didMutateInMemory {
+            allEntries = Self.sortedEntries(pruned)
+        }
+
+        let presentCustomPaths = Set(
+            pruned.flatMap { $0.items.filter(\.isCustomRule).map { AdCustomWatchStore.canonicalVarPath($0.fullPath) } }
+        )
+        let rulesToLoad = refreshExistingCustomDiskState
+            ? customRules
+            : customRules.filter { !presentCustomPaths.contains(AdCustomWatchStore.canonicalVarPath($0.fullPath)) }
+
+        guard !rulesToLoad.isEmpty else { return }
+
+        let snapshot = allEntries
+        DispatchQueue.global(qos: .userInitiated).async {
+            var working = snapshot
+            Self.mergeCustomRules(
+                rulesToLoad,
+                into: &working,
+                refreshExisting: refreshExistingCustomDiskState,
+                cancelFlag: AdScanCancellationFlag()
+            )
+            let sorted = Self.sortedEntries(working)
+            DispatchQueue.main.async {
+                guard !self.isScanning else { return }
+                self.allEntries = sorted
+            }
         }
     }
 
@@ -2349,8 +2442,19 @@ struct AdCacheBlockerView: View {
         }
 
         let wasActive = wq.hasActiveAccess(path: url.path)
-        guard wq.grantAccess(path: url.path, requireWrite: false).0 else {
+        let grantRes = wq.grantAccess(path: url.path, requireWrite: false)
+        guard grantRes.0 else {
             deniedContainers.insert(normPath)
+            if grantRes.1 == -8 {
+                cancelFlag.cancel()
+                let errBody = grantRes.2
+                DispatchQueue.main.async {
+                    Alertinator.shared.alert(
+                        title: Bi("证书缺少 Siri 权限或未装「快捷指令」", "Missing Siri Entitlement or Shortcuts App"),
+                        body: errBody
+                    )
+                }
+            }
             return nil
         }
         defer {
@@ -2464,6 +2568,7 @@ struct AdCacheBlockerView: View {
     private static func mergeCustomRules(
         _ rules: [CustomAdWatchRule],
         into entries: inout [AppAdCacheEntry],
+        refreshExisting: Bool = false,
         cancelFlag: AdScanCancellationFlag
     ) {
         for rule in rules {
@@ -2489,8 +2594,23 @@ struct AdCacheBlockerView: View {
 
             let containerID = containerURL.lastPathComponent
             if let entryIdx = entries.firstIndex(where: { $0.id == containerID }) {
-                if let existingIdx = entries[entryIdx].items.firstIndex(where: { $0.id == canonPath }) {
+                if let existingIdx = entries[entryIdx].items.firstIndex(where: { AdCustomWatchStore.canonicalVarPath($0.fullPath) == canonPath }) {
                     entries[entryIdx].items[existingIdx].isCustomRule = true
+                    if refreshExisting,
+                       let refreshed = inspectMatchedAdTarget(
+                           targetURL: targetURL,
+                           containerRootStd: containerRoot,
+                           sdkZH: entries[entryIdx].items[existingIdx].isBuiltInRule ? entries[entryIdx].items[existingIdx].sdkNameZH : noteZH,
+                           sdkEN: entries[entryIdx].items[existingIdx].isBuiltInRule ? entries[entryIdx].items[existingIdx].sdkNameEN : noteEN,
+                           isCustomRule: true,
+                           isContainerWhitelisted: entries[entryIdx].isAppWhitelisted,
+                           cancelFlag: cancelFlag
+                       ) {
+                        let keepBuiltIn = entries[entryIdx].items[existingIdx].isBuiltInRule
+                        var updated = refreshed
+                        updated.isBuiltInRule = keepBuiltIn
+                        entries[entryIdx].items[existingIdx] = updated
+                    }
                     continue
                 }
                 if let item = inspectMatchedAdTarget(
@@ -2685,6 +2805,7 @@ struct AdCacheBlockerView: View {
             sdkNameEN: sdkEN,
             isDirectory: isDir,
             isCustomRule: isCustomRule,
+            isBuiltInRule: !isCustomRule,
             isContainerWhitelisted: isContainerWhitelisted,
             isPathWhitelisted: pathWhitelisted,
             cachedBytes: sizeBytes,
@@ -2751,6 +2872,29 @@ struct AdCacheBlockerView: View {
     }
 
     // MARK: - Anti-Recreate Lock (0555 + 0444 Sentinel / 0444 File) & Unlock
+
+    static func lockCustomPathImmediately(fullPath: String, containerURL: URL) -> Bool {
+        var st = stat()
+        guard lstat(fullPath, &st) == 0 else { return false }
+        let isDir = (st.st_mode & S_IFMT) == S_IFDIR
+        let mode = Int(st.st_mode) & 0o777
+        let canon = AdCustomWatchStore.canonicalVarPath(fullPath)
+        let dummy = AdCacheFolderItem(
+            id: canon,
+            fullPath: fullPath,
+            relativePath: URL(fileURLWithPath: fullPath).lastPathComponent,
+            sdkNameZH: "自定义嗅探目标",
+            sdkNameEN: "Sniffed Target",
+            isDirectory: isDir,
+            isCustomRule: true,
+            isContainerWhitelisted: false,
+            isPathWhitelisted: false,
+            cachedBytes: 0,
+            posixMode: mode,
+            hasSentinelLock: false
+        )
+        return setAdTargetLocked(item: dummy, containerURL: containerURL, locked: true).ok
+    }
 
     private static func setAdTargetLocked(
         item: AdCacheFolderItem,

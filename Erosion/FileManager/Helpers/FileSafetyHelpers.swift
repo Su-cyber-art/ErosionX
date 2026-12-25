@@ -17,6 +17,7 @@ nonisolated public enum ProtectedFileOperation: Sendable, Equatable {
 
 nonisolated public enum ImportCollisionPolicy: Sendable, Equatable {
     case keepBoth
+    case mergeReplace
     case replace
 }
 

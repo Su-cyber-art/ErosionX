@@ -130,6 +130,16 @@ struct VoiceMemosAIView: View {
             }
 
             Section {
+                NavigationLink {
+                    AppleIntelligenceDiagView()
+                } label: {
+                    Label(
+                        Bi("打开苹果准入国家码与 AI 报告三联检", "Open Apple Geo-Verdict & Report Tri-Check"),
+                        systemImage: "globe.americas.fill"
+                    )
+                    .font(.subheadline.weight(.medium))
+                }
+
                 liveAIRow(
                     title: L("Apple 智能总准入 (含通话录音与转写)"),
                     active: mgQueryLiveBool(forKey: MGKey.appIntell) ?? false

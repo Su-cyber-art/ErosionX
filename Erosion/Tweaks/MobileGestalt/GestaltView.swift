@@ -38,8 +38,11 @@ struct GestaltView: View {
     @State private var hasLoadedInitialData = false
     @State private var hasPromptedBuildMismatch = false
     @State private var hasWriteAccess = false
+    @State private var isGrantingAccess = false
+    @State private var grantTask: Task<Void, Never>? = nil
     @State private var showBackupImporter = false
     @State private var dualVaultReady = false
+    @State private var savedBackupBuild = ""
 
     private struct MGDiffPreviewPayload: Identifiable {
         let id = UUID()
@@ -68,6 +71,17 @@ struct GestaltView: View {
 
     var body: some View {
         List {
+            if isGrantingAccess {
+                Section {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(Bi("正在获取 MobileGestalt 访问权限…", "Requesting MobileGestalt access..."))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
             Section {
                 HStack(spacing: 12) {
                     ToolIcon(symbol: "cpu.fill", tint: Color.accentColor, size: 36)
@@ -113,7 +127,7 @@ struct GestaltView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(Bi("原厂安全备份", "Factory Backup"))
                             .font(.subheadline.weight(.medium))
-                        Text(dualVaultReady ? Bi("双金库已同步（重装不丢失）", "Dual-vault synced") : Bi("已保存在本地", "Saved locally"))
+                        Text(factoryBackupSubtitle)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -139,6 +153,22 @@ struct GestaltView: View {
                     Alertinator.shared.runWhenPresentationIdle {
                         showInspectorSheet = true
                     }
+                }
+
+                NavigationLink {
+                    AppleIntelligenceDiagView()
+                } label: {
+                    HStack(spacing: 12) {
+                        ToolIcon(symbol: "globe.americas.fill", tint: .purple)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(Bi("准入国家码与 PCC 分流三联检", "Apple Geo-Verdict & PCC Tri-Check"))
+                                .font(.subheadline.weight(.medium))
+                            Text(Bi("实测苹果 gspe1-ssl 判定地区、5 路出口与 AI 报告离线解读", "Live gspe1-ssl country probe, 5-lane routing & offline report decoder"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
                 }
 
                 if isIOS27_3Beta1() {
@@ -713,30 +743,83 @@ struct GestaltView: View {
                 if ogMachineName.isEmpty {
                     ogMachineName = machineName()
                 }
-                let isWritable = fm.isWritableFile(atPath: MGURL.fsGestaltURL.path)
-                if isWritable {
+                if fm.isWritableFile(atPath: MGURL.fsGestaltURL.path) {
                     hasWriteAccess = true
-                } else {
-                    let res = wq.grantAccess(path: MGURL.fsGestaltURL.deletingLastPathComponent().path)
+                    loadGestaltInitialStateIfNeeded()
+                    return
+                }
+                guard !isGrantingAccess else { return }
+                isGrantingAccess = true
+                let targetDir = MGURL.fsGestaltURL.deletingLastPathComponent().path
+                grantTask?.cancel()
+                grantTask = Task {
+                    let res = await wq.grantAccessAsync(path: targetDir)
+                    guard !Task.isCancelled else {
+                        isGrantingAccess = false
+                        return
+                    }
+                    isGrantingAccess = false
                     hasWriteAccess = res.0 || fm.isWritableFile(atPath: MGURL.fsGestaltURL.path)
                     if !hasWriteAccess {
                         if res.1 == -1 {
                             Alertinator.shared.alert(
-                                title: L("缺少 App Group 签名权限（result: -1）"),
-                                body: L("当前侧载签名工具剥离了 App Group 容器权限，导致只能读取而无法写入 MobileGestalt。\n\n请更换保留 App Groups 能力的工具重新签名安装（免费个人自签推荐 SideStore / AltStore / Impactor / iLoader；证书重签请确保描述文件勾选了 App Groups 权限，切勿使用默认剥离权限的 Sideloadly 免费签）。")
+                                title: Bi("缺少可用的 App Group 容器（result: -1）", "Missing Usable App Group Container (result: -1)"),
+                                body: Bi(
+                                    "当前侧载签名未提供可用的 App Group 共享容器，无法读写 MobileGestalt。\n\n• 全能签 / 轻松签等证书签名：请在签名设置中勾选「使用证书 Bundle ID」（使 Bundle ID 与证书描述文件内的 App Group 匹配）后重新签名安装，并卸载旧图标；\n• 免费个人自签：推荐使用 SideStore / AltStore / Feather / Impactor，切勿使用默认剥离权限的 Sideloadly 免费签。",
+                                    "No usable App Group shared container is available in this signature, so MobileGestalt cannot be modified.\n\n• Certificate signers (全能签 / ESign / GBox): enable 'Use Certificate Bundle ID' so the Bundle ID matches the certificate profile's App Group, reinstall, and delete the old app icon;\n• Free personal signing: use SideStore / AltStore / Feather / Impactor."
+                                )
+                            )
+                        } else if res.1 == -8 {
+                            Alertinator.shared.alert(
+                                title: Bi("证书缺少 Siri 权限或未装「快捷指令」（result: -8）", "Missing Siri Entitlement or Shortcuts App (result: -8)"),
+                                body: res.2
                             )
                         } else {
                             Alertinator.shared.alert(title: L("获取 MobileGestalt 写入权限失败！"), body: L("错误码：\(res.1)（\(res.2)）。修改将无法保存生效，请尝试重启本应用后再试。"))
                         }
                     }
-                }
-                if !hasLoadedInitialData {
-                    hasLoadedInitialData = true
-                    store.mgCurrentDict = mgLoadData()
-                } else {
-                    dualVaultReady = mgHasSyncedSystemVault()
+                    loadGestaltInitialStateIfNeeded()
                 }
             }
+            .onDisappear {
+                grantTask?.cancel()
+                grantTask = nil
+                isGrantingAccess = false
+            }
+    }
+
+    private var factoryBackupSubtitle: String {
+        if dualVaultReady {
+            if !savedBackupBuild.isEmpty {
+                return Bi("双金库已同步（\(savedBackupBuild) · 重装不丢失）", "Dual-vault synced (\(savedBackupBuild))")
+            }
+            return Bi("双金库已同步（重装不丢失）", "Dual-vault synced")
+        } else {
+            if !savedBackupBuild.isEmpty {
+                return Bi("已保存在本地（\(savedBackupBuild)）", "Saved locally (\(savedBackupBuild))")
+            }
+            return Bi("已保存在本地", "Saved locally")
+        }
+    }
+
+    private func refreshBackupMetadataState() {
+        dualVaultReady = mgHasSyncedSystemVault()
+        if let ogDict = NSDictionary(contentsOf: MGURL.savedGestaltURL),
+           let b = ogDict["CacheVersion"] as? String, !b.isEmpty {
+            savedBackupBuild = b
+        }
+    }
+
+    private func loadGestaltInitialStateIfNeeded() {
+        if !hasLoadedInitialData {
+            if hasWriteAccess || fm.isReadableFile(atPath: MGURL.fsGestaltURL.path) {
+                hasLoadedInitialData = true
+                store.mgCurrentDict = mgLoadData()
+                refreshBackupMetadataState()
+            }
+        } else {
+            refreshBackupMetadataState()
+        }
     }
 
     @ViewBuilder
@@ -920,7 +1003,7 @@ struct GestaltView: View {
                 throw preCheck.1
             }
             let vaultOutcome = try mgEnsureOriginalBackupWithVault(liveData: mgData)
-            dualVaultReady = mgHasSyncedSystemVault()
+            refreshBackupMetadataState()
             if vaultOutcome.recoveredFromVault {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     Alertinator.shared.alert(

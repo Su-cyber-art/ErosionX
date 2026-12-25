@@ -131,7 +131,7 @@
 "Freeze the Clock icon second hand" = "停住时钟图标秒针";
 "Stops the live second hand on the Clock app icon." = "让时钟 App 图标上的秒针停止走动。";
 "Metal performance HUD" = "Metal 性能 HUD";
-"Forces the Metal performance overlay on apps that render with Metal." = "在用 Metal 渲染的 App 上强制显示性能浮层。";
+"Forces the Metal performance overlay on apps that render with Metal." = "在用 Metal 渲染的开发者签名/自签与 TestFlight 应用上显示 FPS 帧率性能浮层（零售版免开 InternalInstall）。";
 "Accessory developer mode" = "配件开发者模式";
 "Enables the accessory developer options." = "开启配件开发者选项。";
 "No activity yet." = "暂无活动。";

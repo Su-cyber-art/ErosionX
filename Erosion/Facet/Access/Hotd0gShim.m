@@ -87,6 +87,17 @@ static NSString *NormalizedPrivatePath(NSString *path) {
     return [path hasPrefix:@"/var/"] ? [@"/private" stringByAppendingString:path] : path;
 }
 
+static NSString *HDErrorText(id value) {
+    if (!value) return @"";
+    if ([value isKindOfClass:[NSError class]]) {
+        return [(NSError *)value localizedDescription] ?: @"";
+    }
+    if ([value isKindOfClass:[NSString class]]) {
+        return (NSString *)value;
+    }
+    return [value description] ?: @"";
+}
+
 #pragma mark - code signature
 
 /// Reads the entitlements of the running process and the embedded provisioning
@@ -318,18 +329,21 @@ NSDictionary *hd_connect(void) {
     [gConn setRemoteObjectInterface:interface];
     [gConn setInterruptionHandler:^{
         atomic_store(&gInterrupted, true);
+        SetLastXPCError(@"NSCocoaErrorDomain 4097 (VoiceShortcuts XPC interrupted)");
         L(@"!! XPC connection interrupted");
+        SignalPending();
     }];
     [gConn setInvalidationHandler:^{
         atomic_store(&gInvalidated, true);
         L(@"!! XPC connection invalidated");
+        SignalPending();
     }];
     [gConn resume];
 
     SetLastXPCError(nil);
     gProxy = [gConn remoteObjectProxyWithErrorHandler:^(NSError *error) {
-        NSString *detail = [NSString stringWithFormat:@"%@ %ld %@", error.domain,
-                            (long)error.code, error.localizedDescription ?: @""];
+        NSString *detail = [NSString stringWithFormat:@"%@ %ld %@", error.domain ?: @"",
+                            (long)error.code, HDErrorText(error)];
         SetLastXPCError(detail);
         L(@"XPC proxy error: %@", detail);
         // The message could not be delivered, so the connection is no longer
@@ -628,8 +642,8 @@ static BOOL ResolveOnceTimeoutOnProxy(id proxy, NSData *bookmark,
             }
         }
         if (replyError) {
-            error = [NSString stringWithFormat:@"%@ %ld %@", replyError.domain,
-                     (long)replyError.code, replyError.localizedDescription ?: @""];
+            error = [NSString stringWithFormat:@"%@ %ld %@", replyError.domain ?: @"",
+                     (long)replyError.code, HDErrorText(replyError)];
         }
         dispatch_semaphore_signal(semaphore);
     }];
@@ -955,7 +969,9 @@ static unsigned long long ResolveInodeByWalk(NSString *path) {
 static NSDictionary *hd_fid_grant(NSString *path) {
     unsigned long long inode = 0;
     struct stat status;
-    if (lstat(path.fileSystemRepresentation, &status) == 0) {
+    if (stat(path.fileSystemRepresentation, &status) == 0 && status.st_ino > 0) {
+        inode = status.st_ino;
+    } else if (lstat(path.fileSystemRepresentation, &status) == 0 && status.st_ino > 0) {
         inode = status.st_ino;
     } else {
         NSNumber *known = BuildInoMap()[path];
@@ -967,6 +983,81 @@ static NSDictionary *hd_fid_grant(NSString *path) {
                   @"detail": @"could not resolve the directory inode" };
     }
     return GrantFid(inode);
+}
+
+static NSDictionary *hd_local_carrier_library_grant(void) {
+    NSString *libraryRoot = @"/private/var/mobile/Library";
+    struct stat st = {0};
+    unsigned long long ino = 0;
+    if (stat(libraryRoot.fileSystemRepresentation, &st) == 0 && st.st_ino > 0) {
+        ino = (unsigned long long)st.st_ino;
+    } else {
+        NSNumber *known = BuildInoMap()[libraryRoot];
+        if (known) ino = known.unsignedLongLongValue;
+    }
+    if (!ino) {
+        return @{ @"ok": @NO, @"stage": @"inode",
+                  @"detail": @"could not stat /private/var/mobile/Library inode" };
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *docs = [NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES) firstObject];
+    if (!docs.length) docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    NSString *marker = [docs stringByAppendingPathComponent:@".CarrierMarker_DoNotDelete"];
+    if (![fm fileExistsAtPath:marker]) {
+        [fm createDirectoryAtPath:marker withIntermediateDirectories:YES attributes:nil error:nil];
+    }
+    char resolvedBuf[PATH_MAX];
+    NSString *realMarker = marker;
+    if (realpath(marker.fileSystemRepresentation, resolvedBuf) != NULL && resolvedBuf[0]) {
+        realMarker = NormalizedPrivatePath([[NSString stringWithUTF8String:resolvedBuf] stringByStandardizingPath]);
+    }
+    NSString *bmErr = nil;
+    NSData *carrier = BookmarkFor(realMarker, &bmErr);
+    if (!carrier.length) {
+        return @{ @"ok": @NO, @"stage": @"carrier",
+                  @"detail": bmErr.length ? HDErrorText(bmErr) : @"local carrier bookmark failed" };
+    }
+    NSData *rec = BMRecordFor(carrier, 0x2070, NULL);
+    NSString *fpidRec = rec ? [[NSString alloc] initWithData:rec encoding:NSUTF8StringEncoding] : nil;
+    NSArray<NSString *> *parts = fpidRec.length ? [fpidRec componentsSeparatedByString:@"/"] : nil;
+    NSString *blob = (parts.count >= 2 && parts[1].length) ? parts[1] : @"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    NSString *item = [NSString stringWithFormat:@"fid=%llu", ino];
+    NSString *fpid = FPIDMake(blob, @"com.apple.FileProvider.LocalStorage", @"", item);
+    NSString *forgeErr = nil;
+    NSData *forged = RebuildWithKey(carrier, 0x2070,
+                                    [fpid dataUsingEncoding:NSUTF8StringEncoding],
+                                    0x0101, NO, &forgeErr);
+    if (!forged) {
+        return @{ @"ok": @NO, @"stage": @"forge",
+                  @"detail": forgeErr ?: @"could not forge local carrier bookmark" };
+    }
+    NSString *url = nil;
+    NSString *err = nil;
+    NSData *scope = nil;
+    if (!ResolveOnceTimeout(forged, &url, &scope, &err, 6)) {
+        if (ConnectionLost()) {
+            return @{ @"ok": @NO, @"stage": @"interrupted",
+                      @"detail": @"the XPC connection was interrupted" };
+        }
+        return @{ @"ok": @NO, @"stage": @"resolve",
+                  @"detail": err.length ? err : @"no scope token in local carrier reply" };
+    }
+    int64_t handle = ConsumeScope(scope);
+    if (handle < 0) {
+        return @{ @"ok": @NO, @"stage": @"consume",
+                  @"detail": @"the sandbox extension could not be consumed" };
+    }
+    NSString *resolved = NormalizedPrivatePath([url stringByStandardizingPath]);
+    if (access(libraryRoot.fileSystemRepresentation, R_OK) != 0) {
+        return @{ @"ok": @NO, @"stage": @"verify",
+                  @"detail": @"local carrier scope did not unlock Library" };
+    }
+    L(@"grant(local-carrier %@): %@ (handle %lld, token %@)",
+      item, resolved.length ? resolved : libraryRoot, handle, TokenClass(scope));
+    return @{ @"ok": @YES, @"stage": @"done",
+              @"path": resolved.length ? resolved : libraryRoot,
+              @"handle": @(handle),
+              @"tokenClass": TokenClass(scope) };
 }
 
 /// PhotosFileProvider path traversal. The daemon resolves the forged fpid out
@@ -1131,9 +1222,15 @@ NSDictionary *hd_grant_path(NSString *path) {
         // Library grant first: 1 kernel handle covers every SpringBoard, FrontBoard,
         // CallServices, Preferences, Passes, and hidden .facet-* descendant.
         L(@"grant: /private/var/mobile/Library (for %@)", canonical);
-        NSDictionary *libGrant = hd_fid_grant(@"/private/var/mobile/Library");
+        NSDictionary *libGrant = hd_local_carrier_library_grant();
         if ([libGrant[@"ok"] boolValue]) {
             return RecordSuccessfulGrant(libGrant, @"/private/var/mobile/Library");
+        }
+        if (!ConnectionLost() && ![libGrant[@"stage"] isEqualToString:@"consume"]) {
+            libGrant = hd_fid_grant(@"/private/var/mobile/Library");
+            if ([libGrant[@"ok"] boolValue]) {
+                return RecordSuccessfulGrant(libGrant, @"/private/var/mobile/Library");
+            }
         }
         if (!ConnectionLost() && ![libGrant[@"stage"] isEqualToString:@"consume"]) {
             NSDictionary *libPhotos = hd_photos_grant(@"/private/var/mobile/Library");
